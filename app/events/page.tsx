@@ -15,7 +15,7 @@ const readable=(value:string)=>value.replaceAll("_"," ").replace(/\b\w/g,c=>c.to
 
 export default async function PublicEventsPage(){
   const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL??"";
-  const supabaseConfigured=supabaseUrl.startsWith("https://")&&!/example\.supabase\.co|placeholder/i.test(supabaseUrl);
+  const supabaseConfigured=Boolean(supabaseUrl)&&!/example\.supabase\.co|placeholder/i.test(supabaseUrl);
   const supabase=supabaseConfigured?await createClient():null;
   const {data:rows,error}=supabase?await supabase.from("community_events")
     .select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path")
