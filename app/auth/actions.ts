@@ -92,27 +92,43 @@ export async function signUp(formData: FormData) {
   const displayName = safeText(formData.get("display_name"), 120);
   const phone = safeText(formData.get("phone"), 32);
   const memberCategory = safeText(formData.get("member_category"), 20);
-  const state = safeText(formData.get("state"), 80);
-  const institution = safeText(formData.get("institution_name"), 180);
+  const institutionId = safeText(formData.get("institution_id"), 64);
   const course = safeText(formData.get("course_of_study"), 120);
   const level = safeText(formData.get("level_of_study"), 80);
   const residence = safeText(formData.get("residential_state"), 80);
-  const preferredRegion = memberCategory === "non_student" ? state : "";
+  let state = safeText(formData.get("state"), 80);
+  let institutionName = "";
 
-  if (!email || !displayName || password.length < 10 || !phone || !state ||
+  const states = new Set(["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"]);
+  if (!email || !displayName || password.length < 10 || !phone ||
       !["student", "non_student"].includes(memberCategory)) {
     redirect("/login?mode=signup&error=Complete%20the%20required%20fields%20and%20use%20a%20password%20of%20at%20least%2010%20characters");
-  }
-  if (memberCategory === "student" && !institution) {
-    redirect("/login?mode=signup&error=Enter%20your%20school%20or%20institution");
-  }
-  if (memberCategory === "non_student" && (!residence || !preferredRegion)) {
-    redirect("/login?mode=signup&error=Select%20your%20state%20of%20residence");
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!siteUrl) redirect("/login?mode=signup&error=Registration%20is%20temporarily%20unavailable.%20Please%20contact%20support.");
   const supabase = await createClient();
+
+  if (memberCategory === "student") {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuid.test(institutionId)) {
+      redirect("/login?mode=signup&error=Choose%20an%20institution%20from%20the%20approved%20directory");
+    }
+    const { data: institution, error: institutionError } = await supabase
+      .from("tertiary_institutions")
+      .select("id,official_name,state_name")
+      .eq("id", institutionId)
+      .eq("verification_status", "approved")
+      .maybeSingle();
+    if (institutionError || !institution || !states.has(institution.state_name)) {
+      redirect("/login?mode=signup&error=That%20institution%20is%20not%20available%20in%20the%20approved%20directory");
+    }
+    institutionName = institution.official_name;
+    state = institution.state_name;
+  } else if (!states.has(residence) || !states.has(state)) {
+    redirect("/login?mode=signup&error=Select%20your%20residential%20state%20and%20preferred%20NAAS%20region");
+  }
+
   const { error } = await supabase.auth.signUp({
     email,
     password,
@@ -122,13 +138,14 @@ export async function signUp(formData: FormData) {
         full_name: displayName,
         phone,
         member_category: memberCategory,
+        institution_id: memberCategory === "student" ? institutionId : null,
+        institution_name: memberCategory === "student" ? institutionName : null,
         state_of_admission: memberCategory === "student" ? state : null,
-        institution_name: memberCategory === "student" ? institution : null,
         course_of_study: memberCategory === "student" ? course : null,
         level_of_study: memberCategory === "student" ? level : null,
         residential_state: memberCategory === "non_student" ? residence : null,
-        preferred_region_state: memberCategory === "non_student" ? preferredRegion : null,
-        onboarding_version: "naasconnect-v1",
+        preferred_region_state: memberCategory === "non_student" ? state : null,
+        onboarding_version: "naasconnect-v2",
       },
       emailRedirectTo: new URL("/auth/callback", siteUrl).toString(),
     },
