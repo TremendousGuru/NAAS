@@ -38,6 +38,6 @@ $function$;
 create or replace function public.assign_institution_verification_state(p_queue_id uuid,p_state_name text)
 returns jsonb language sql set search_path=''
 as $function$ select private.assign_institution_verification_state(p_queue_id,p_state_name); $function$;
-revoke all on function private.assign_institution_verification_state(uuid,text) from public,anon,authenticated;
+revoke all on function private.assign_institution_verification_state(uuid,text) from public,anon;\ngrant execute on function private.assign_institution_verification_state(uuid,text) to authenticated;
 revoke all on function public.assign_institution_verification_state(uuid,text) from public,anon;
 grant execute on function public.assign_institution_verification_state(uuid,text) to authenticated;
