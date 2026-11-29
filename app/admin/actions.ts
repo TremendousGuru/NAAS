@@ -252,3 +252,29 @@ export async function completeAdminInvitation(formData: FormData) {
   revalidatePath("/admin");
   redirect("/welcome?next=%2Fadmin");
 }
+
+
+export async function reviewInstitutionVerification(formData: FormData) {
+  const queueId = String(formData.get("queue_id") ?? "").trim();
+  const action = String(formData.get("verification_action") ?? "").trim();
+  const notes = String(formData.get("reviewer_notes") ?? "").trim().slice(0, 1000);
+  const allowed = [
+    "start_zone_review","recommend_zone_approval","recommend_zone_rejection","return_for_information",
+    "start_union_review","endorse_to_national","return_to_zone",
+    "start_national_review","approve","reject","return_from_national",
+  ];
+  if (!UUID.test(queueId) || !allowed.includes(action) ||
+      (["return_for_information","return_to_zone","reject","return_from_national"].includes(action) && notes.length < 10)) {
+    redirect("/admin/institution-verification?result=invalid");
+  }
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+  const { error } = await supabase.rpc("review_institution_verification", {
+    p_queue_id: queueId, p_action: action, p_notes: notes || null,
+  });
+  if (error) redirect("/admin/institution-verification?result=failed");
+  revalidatePath("/admin/institution-verification");
+  revalidatePath("/admin/structure");
+  redirect("/admin/institution-verification?result=updated");
+}
