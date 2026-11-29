@@ -31,13 +31,22 @@ export default function RegistrationFields({ institutions }: { institutions: Ins
     <select name="institution_id" required value={institutionId} onChange={e=>setInstitutionId(e.target.value)}>
      <option value="">Select your institution</option>
      {states.map(state=>{const items=institutionsByState.get(state)??[];return items.length>0?<optgroup key={state} label={state==="FCT"?"FCT (Abuja)":state}>{items.map(item=><option key={item.id} value={item.id}>{item.official_name}{item.city_town?" — "+item.city_town:""}</option>)}</optgroup>:null;})}
+     <option value="not_listed">My institution is not listed</option>
     </select>
    </label>
-   {selected ? <>
+   {institutionId==="not_listed" ? <>
+    <label>Institution name<input name="institution_name" required minLength={2} maxLength={240} placeholder="Enter the official institution name"/></label>
+    <label>State where the institution is located<select name="state" required defaultValue=""><option value="" disabled>Select state</option>{states.map(s=><option key={s} value={s}>{s==="FCT"?"FCT (Abuja)":s}</option>)}</select></label>
+    <label>Institution category<select name="institution_category" required defaultValue=""><option value="" disabled>Select category</option><option>University</option><option>Polytechnic</option><option>College of Education</option><option>College of Health Technology</option><option>Monotechnic / Specialist institution</option><option>Other / not sure</option></select></label>
+    <label>Ownership<select name="institution_ownership" required defaultValue=""><option value="" disabled>Select ownership</option><option>Federal Government</option><option>State Government</option><option>Private</option><option>Other / not sure</option></select></label>
+    <label>City / town <span className="auth-field-optional">(optional)</span><input name="institution_city" maxLength={120} placeholder="e.g. Ikeja"/></label>
+    <label>Additional information <span className="auth-field-optional">(optional)</span><textarea name="institution_request_reason" rows={2} maxLength={1000} placeholder="Anything that may help the verification team"/></label>
+    <p className="auth-help-note">Your institution will be submitted as a separate verification request. It will not be added to the approved directory until the Zone, Union and National review process is complete.</p>
+   </> : selected ? <>
     <input type="hidden" name="institution_name" value={selected.official_name}/>
     <input type="hidden" name="state" value={selected.state_name}/>
     <p className="auth-help-note">Your institution is in {selected.state_name==="FCT"?"FCT (Abuja)":selected.state_name}. Your Zone and Union will be assigned from this approved directory record.</p>
-   </> : <p className="auth-help-note">{institutions.length ? "Choose your institution from the approved NAASCONNECT directory. If it is missing, contact the National administrator before completing student registration." : "The approved institution directory is temporarily unavailable. Please try again shortly."}</p>}
+   </> : <p className="auth-help-note">{institutions.length ? "Choose your institution from the approved directory. If it is missing, select “My institution is not listed” to submit it for verification." : "The approved institution directory is temporarily unavailable. Please try again shortly."}</p>}
    <label>Course of study <span className="auth-field-optional">(optional)</span>
     <input name="course_of_study" placeholder="e.g. Computer Science"/>
    </label>
