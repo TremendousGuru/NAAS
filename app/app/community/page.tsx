@@ -109,15 +109,16 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
     : [];
   const feedError = postResult.error || membershipResult.error || organizationResult.error || profileResult.error;
   return (
-    <main className="member-app portal-app-frame"><PortalSideNav/><div className="portal-main-column">
+    <main className="member-app portal-app-frame member-community-redesign"><PortalSideNav/><div className="portal-main-column">
       <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><Link href="/app">Overview</Link></header>
       <div className="portal-dashboard directory-shell">
         <header className="directory-header">
           <Link href="/app" className="directory-back">← Member workspace</Link>
           <span className="directory-kicker">NAASCONNECT NIGERIA · COMMUNITY</span>
           <h1>Community</h1>
-          <p>Share updates, follow organization announcements and stay connected with the wider NAAS community.</p>
+          <p>Share updates, listen to updates from members and stay connected with the wider faith community.</p>
         </header>
+        <CommunityStories statuses={statuses.map(status=>({id:status.id,content:status.content,mediaUrl:status.media_signed_url??status.media_url,createdAt:status.created_at,expiresAt:status.expires_at,authorUserId:status.author_user_id,authorOrgId:status.author_org_id,authorName:status.author_name??"NAAS member",authorAvatarUrl:status.author_avatar_url??null}))} userId={user.id} deleteAction={deleteCommunityStatus}/>
 
         {params.feed && <p className={params.feed==="published"?"portal-inline-success":"portal-inline-alert"} role="status">{({
           published:"Your post has been published.",empty:"Write a message before publishing.",
@@ -247,8 +248,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
             <label>Photo or video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"/></label>
             <label>Or add a media link <span className="profile-help">(optional)</span><input name="media_url" type="url" placeholder="https://..."/></label><div><small>Visible to authenticated members · Up to 10 MB · Expires after 24 hours</small><button type="submit">Share story</button></div>
           </form> : <p className="portal-inline-alert">Complete your member profile before sharing a personal story. <Link href="/app/settings">Complete profile</Link></p>}
-          {statusResult.error ? <div className="directory-empty" role="alert"><h3>Stories are temporarily unavailable</h3></div>
-          : <CommunityStories statuses={statuses.map(status=>({id:status.id,content:status.content,mediaUrl:status.media_signed_url??status.media_url,createdAt:status.created_at,expiresAt:status.expires_at,authorUserId:status.author_user_id,authorOrgId:status.author_org_id,authorName:status.author_name??"NAAS member",authorAvatarUrl:status.author_avatar_url??null}))} userId={user.id} deleteAction={deleteCommunityStatus}/>}
+          {statusResult.error && <div className="directory-empty" role="alert"><h3>Stories are temporarily unavailable</h3></div>}
         </section>
         <footer className="directory-footer">Only authenticated members can access the community feed. Organization announcements and reports are restricted by the active database authorization policies.</footer>
       </div>
