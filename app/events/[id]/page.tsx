@@ -17,11 +17,17 @@ export default async function PublicEventDetailPage({params}:{params:Promise<{id
     supabase.from("community_events").select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path").eq("id",id).eq("status","published").is("audience_org_id",null).maybeSingle(),
     supabase.auth.getUser(),
   ]);
-  const [profileResult,membershipResult]=user?await Promise.all([
-    supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle(),
-    supabase.from("org_memberships").select("id").eq("user_id",user.id).eq("status","active").limit(1),
-  ]):[{data:null},{data:[]}];
-  const canRegister=profileResult.data?.profile_completed===true||(membershipResult.data?.length??0)>0;
+  let profileCompleted=false;
+  let hasActiveMembership=false;
+  if(user){
+    const [profileResult,membershipResult]=await Promise.all([
+      supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle(),
+      supabase.from("org_memberships").select("id").eq("user_id",user.id).eq("status","active").limit(1),
+    ]);
+    profileCompleted=profileResult.data?.profile_completed===true;
+    hasActiveMembership=(membershipResult.data?.length??0)>0;
+  }
+  const canRegister=profileCompleted||hasActiveMembership;
   if(!event) notFound();
   let coverUrl:string|null=null;
   if(event.cover_media_path){const {data}=await supabase.storage.from("community-media").createSignedUrl(event.cover_media_path,3600);coverUrl=data?.signedUrl??null;}
