@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type StoryStatus = {
   id: string;
@@ -58,24 +58,24 @@ export default function CommunityStories({ statuses, userId, deleteAction }: {
   const currentGroup=activeGroup>=0?groups[activeGroup]:null;
   const current=currentGroup?.items[activeStory]??null;
 
-  const close=()=>{setActiveGroup(-1);setActiveStory(0);setPaused(false);};
-  const next=()=>{
+  const close=useCallback(()=>{setActiveGroup(-1);setActiveStory(0);setPaused(false);},[]);
+  const next=useCallback(()=>{
     if(!currentGroup) return;
     if(activeStory<currentGroup.items.length-1) setActiveStory(value=>value+1);
     else if(activeGroup<groups.length-1){setActiveGroup(value=>value+1);setActiveStory(0);}
     else close();
-  };
-  const previous=()=>{
+  },[currentGroup,activeStory,activeGroup,groups,close]);
+  const previous=useCallback(()=>{
     if(!currentGroup) return;
     if(activeStory>0) setActiveStory(value=>value-1);
     else if(activeGroup>0){setActiveGroup(value=>value-1);setActiveStory(groups[activeGroup-1].items.length-1);}
-  };
+  },[currentGroup,activeStory,activeGroup,groups]);
 
   useEffect(()=>{
     if(!current || paused) return;
     const timer=window.setTimeout(next,6500);
     return ()=>window.clearTimeout(timer);
-  },[activeGroup,activeStory,paused,current?.id]);
+  },[activeGroup,activeStory,paused,current?.id,next]);
 
   return <section className="community-stories" aria-label="Member stories">
     <div className="community-stories-heading"><div><span>24-HOUR UPDATES</span><h3>Stories</h3></div><small>Disappear after 24 hours</small></div>
