@@ -86,7 +86,7 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
       {admins.length>0&&<section className="portal-content-card">
         <div className="portal-card-heading"><span>ORGANIZER TOOLS</span><h2>Events awaiting review <small>{moderation.length}</small></h2><p>Review is limited to your National or assigned organizational authority.</p></div>
         {moderation.length===0?<p className="portal-empty-inline">No event submissions are awaiting review in your scope.</p>:<div className="directory-card-grid">{moderation.map(event=><article className="directory-card" key={event.id}>
-          <span className="directory-active-label">Pending review</span><h3>{event.title}</h3><p className="directory-description">{event.description}</p><div className="directory-meta"><span>{dateTime(event.starts_at)}</span><span>{event.organizer_org_id?organizations.get(event.organizer_org_id):"Member-submitted event"}</span></div>
+          <span className="directory-active-label">Pending review</span><h3>{event.title}</h3>{event.audience_org_id===null&&<Link href={"/events/"+event.id} className="directory-card-link">Event details →</Link>}<p className="directory-description">{event.description}</p><div className="directory-meta"><span>{dateTime(event.starts_at)}</span><span>{event.organizer_org_id?organizations.get(event.organizer_org_id):"Member-submitted event"}</span></div>
           <form action={reviewCommunityEvent} className="member-status-composer"><input type="hidden" name="event_id" value={event.id}/><label>Review note (required for rejection/cancellation)<textarea name="review_note" minLength={10} maxLength={1000}/></label><div><button name="decision" value="published" type="submit">Approve and publish</button><button name="decision" value="rejected" type="submit">Reject</button></div></form>
         </article>)}</div>}
       </section>}
@@ -105,7 +105,7 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
             {event.capacity&&<p className="directory-meta">Capacity: {event.capacity}</p>}
             {event.registration_deadline&&<p className="directory-meta">Register by {dateTime(event.registration_deadline)}</p>}
             <div className="directory-meta"><span>{event.organizer_org_id?organizations.get(event.organizer_org_id):"NAASCONNECT member"}</span>{event.requires_registration&&<span>{registration==="registered"?"Registered": "Registration required"}</span>}</div>
-            {event.requires_registration&&registration!=="registered"&&activeMember&&<form action={registerForCommunityEvent}><input type="hidden" name="event_id" value={event.id}/><button type="submit">Register for event</button></form>}
+            {event.requires_registration&&registration!=="registered"&&eligibleMember&&<form action={registerForCommunityEvent}><input type="hidden" name="event_id" value={event.id}/><button type="submit">Register for event</button></form>}
             {registration==="registered"&&<span className="status-tag">You are registered</span>}
           </article>;
         })}</div>}
