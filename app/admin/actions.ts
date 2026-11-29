@@ -278,3 +278,21 @@ export async function reviewInstitutionVerification(formData: FormData) {
   revalidatePath("/admin/structure");
   redirect("/admin/institution-verification?result=updated");
 }
+
+
+export async function assignInstitutionVerificationState(formData: FormData) {
+  const queueId = String(formData.get("queue_id") ?? "").trim();
+  const stateName = String(formData.get("state_name") ?? "").trim();
+  if (!UUID.test(queueId) || stateName.length < 2 || stateName.length > 40) {
+    redirect("/admin/institution-verification?result=assignment-invalid");
+  }
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+  const { error } = await supabase.rpc("assign_institution_verification_state", {
+    p_queue_id: queueId, p_state_name: stateName,
+  });
+  if (error) redirect("/admin/institution-verification?result=assignment-failed");
+  revalidatePath("/admin/institution-verification");
+  redirect("/admin/institution-verification?result=assigned");
+}
