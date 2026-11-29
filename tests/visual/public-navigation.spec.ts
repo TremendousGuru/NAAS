@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  // Public editorial/event routes query Supabase; keep navigation tests deterministic.
+  await page.route("**/rest/v1/community_events**", route => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+  await page.route("**/rest/v1/news_articles**", route => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+});
+
 test("public navigation opens as a mobile menu and visits real pages", async ({ page }, testInfo) => {
   await page.goto("/");
   if (testInfo.project.name.includes("mobile")) {
@@ -15,7 +21,7 @@ test("public navigation opens as a mobile menu and visits real pages", async ({ 
     await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "About" })).toBeVisible();
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Events" }).click();
     await expect(page).toHaveURL(/\/events$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Stay close");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Be part of what is happening.");
   }
 });
 
@@ -39,7 +45,7 @@ test("public destinations are separate pages with working browser history", asyn
 
 test("public pages do not create horizontal overflow on mobile", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "Mobile viewport check");
-  for (const path of ["/", "/about", "/community", "/events", "/portals"]) {
+  for (const path of ["/", "/about", "/community", "/events", "/news", "/portals"]) {
     await page.goto(path);
     const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
     expect(widths.content, `Horizontal overflow on ${path}: ${JSON.stringify(widths)}`).toBeLessThanOrEqual(widths.viewport + 1);
