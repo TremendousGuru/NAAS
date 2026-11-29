@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { reviewInstitutionVerification } from "../actions";
+import { assignInstitutionVerificationState, reviewInstitutionVerification } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -26,6 +26,14 @@ function ActionForm({ id, action, label, needsNotes = false }: { id: string; act
     <input type="hidden" name="verification_action" value={action}/>
     {needsNotes && <label><span className="sr-only">Review explanation</span><textarea name="reviewer_notes" minLength={10} maxLength={1000} required rows={2} placeholder="Explain the decision or information needed (10–1000 characters)"/></label>}
     <button type="submit">{label}</button>
+  </form>;
+}
+
+function StateAssignmentForm({ id, states }: { id: string; states: string[] }) {
+  return <form action={assignInstitutionVerificationState} className="institution-review-form">
+    <input type="hidden" name="queue_id" value={id}/>
+    <label><span className="sr-only">Confirmed institution state</span><select name="state_name" required defaultValue=""><option value="" disabled>Select verified state</option>{states.map(state => <option key={state} value={state}>{state}</option>)}</select></label>
+    <button type="submit">Assign verified state</button>
   </form>;
 }
 
@@ -86,6 +94,10 @@ export default async function InstitutionVerificationPage({ searchParams }: {
   }
   const roleLabel = authorized.map(a => readable(a.role) + " · " + (orgName(a) ?? "Assigned organization")).join(" | ");
   const roles = [...new Set(authorized.map(a => a.role))];
+  const { data: coverageRows } = roles.includes("national_admin")
+    ? await supabase.from("org_state_coverage").select("state_name").order("state_name")
+    : { data: [] as { state_name: string }[] };
+  const mappedStates = (coverageRows ?? []).map(row => row.state_name);
   return <main className="member-app admin-leadership-page">
     <header className="member-topbar"><Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Institution verification</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/app">Member space</Link></div></header>
     <div className="admin-leadership-main">
@@ -96,6 +108,8 @@ export default async function InstitutionVerificationPage({ searchParams }: {
       {result === "updated" && <div className="directory-feedback success" role="status">The review action was recorded successfully.</div>}
       {result === "failed" && <div className="directory-feedback error" role="alert">The review action could not be completed. The record may have changed stage or be outside your authority.</div>}
       {result === "invalid" && <div className="directory-feedback error" role="alert">The submitted review action or explanation is invalid.</div>}
+      {result === "assigned" && <div className="directory-feedback success" role="status">The confirmed state and existing Zone/Union mapping have been assigned.</div>}
+      {(result === "assignment-failed" || result === "assignment-invalid") && <div className="directory-feedback error" role="alert">The regional assignment could not be completed. Confirm the state and your National Admin authority.</div>}
       <div className="admin-metrics">
         <article><div className="metric-top"><span>Records in your scope</span></div><strong>{items.length}</strong><small>Separate verification register</small></article>
         <article><div className="metric-top"><span>Awaiting Zone review</span></div><strong>{(counts.pending_zonal_review ?? 0) + (counts.returned_to_zone ?? 0)}</strong><small>Assigned to the relevant Zone</small></article>
@@ -112,7 +126,7 @@ export default async function InstitutionVerificationPage({ searchParams }: {
                <div><b>{item.official_name}</b><small>{item.source_institution_code} · {item.institution_category} · {item.ownership}</small><small>{item.city_town ?? "Town not supplied"} · {item.operational_status}</small><p>{item.reason_for_review}</p>{item.source && <small>Source: {item.source}</small>}{item.notes_conflicts && <small>Workbook note: {item.notes_conflicts}</small>}
                  {item.zonal_notes && <small>Zone note: {item.zonal_notes}</small>}{item.union_notes && <small>Union note: {item.union_notes}</small>}{item.national_notes && <small>National note: {item.national_notes}</small>}
                </div>
-               <div><span className="status-tag">{readable(item.status)}</span><ReviewControls item={item} roles={roles}/></div>
+               <div><span className="status-tag">{readable(item.status)}</span>{item.status === "needs_regional_assignment" && roles.includes("national_admin") && <StateAssignmentForm id={item.id} states={mappedStates}/>}<ReviewControls item={item} roles={roles}/></div>
              </div>)}
            </div>
          </article>)}</div>}
