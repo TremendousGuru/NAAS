@@ -35,7 +35,7 @@ export default function MemberProfileForm({ action, profile, displayName, metada
   <label>Full name<input name="display_name" required minLength={2} maxLength={120} defaultValue={profile?.display_name ?? displayName}/></label>
   <label>Phone number<input name="phone" type="tel" maxLength={32} defaultValue={profile?.phone ?? meta("phone")}/></label>
   <label>Membership category<select name="member_category" required value={category} onChange={e=>setCategory(e.target.value)}><option value="">Choose category</option><option value="student">Student</option><option value="non_student">Non-student</option></select></label>
-  {category === "student" && <fieldset className="profile-fieldset"><legend>Student / campus details</legend>
+  {category === "student" && <fieldset className="profile-fieldset"><legend>Student / institution (campus) details</legend>
    <label>Institution / school
     <select name="institution_id" required value={institutionId} onChange={e=>setInstitutionId(e.target.value)}>
      <option value="">Choose your institution</option>
