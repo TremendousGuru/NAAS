@@ -264,6 +264,14 @@ begin
 end;
 $function$;
 
+-- Include institution_id in the trigger column list. The earlier trigger was
+-- created before the institution_id column existed.
+drop trigger if exists profiles_assign_region on public.profiles;
+create trigger profiles_assign_region
+before insert or update of member_category,institution_id,state_of_admission,residential_state,preferred_region_state
+on public.profiles
+for each row execute function private.assign_profile_region();
+
 -- Re-run the classification trigger for existing profiles so all rows use the
 -- same authoritative derivation rules.
-update public.profiles set updated_at=updated_at;
+update public.profiles set institution_id=institution_id;
