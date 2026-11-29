@@ -215,10 +215,10 @@ export async function publishCommunityStatus(formData: FormData) {
   const orgId = String(formData.get("author_org_id") ?? "").trim();
   const mediaFile = formData.get("media");
   let mediaUrl: string | null = null;
-  if (!content) redirect("/app/community?status=empty");
   if (mediaFile instanceof File && mediaFile.size > 10 * 1024 * 1024) redirect("/app/community?status=media-too-large");
   if (mediaFile instanceof File && mediaFile.size > 0 && !["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(mediaFile.type)) redirect("/app/community?status=media-invalid");
   if (mediaUrlRaw && mediaFile instanceof File && mediaFile.size > 0) redirect("/app/community?status=choose-one-media");
+  if (!content && !mediaUrlRaw && !(mediaFile instanceof File && mediaFile.size > 0)) redirect("/app/community?status=empty");
   if (mediaUrlRaw) {
     try {
       const parsed = new URL(mediaUrlRaw);
