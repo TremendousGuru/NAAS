@@ -65,6 +65,9 @@ export async function updateMemberProfile(formData: FormData) {
   let institutionId: string | null = null;
   let institutionName: string | null = null;
   let stateOfAdmission: string | null = null;
+  let assignedZoneId: string | null = null;
+  let assignedUnionId: string | null = null;
+  let regionalAssignmentStatus: "classified" | "needs_review" = "needs_review";
   if (category === "student") {
     if (institutionIdInput === "not_listed") {
       institutionName = manualInstitution;
@@ -93,9 +96,25 @@ export async function updateMemberProfile(formData: FormData) {
       institutionId = institution.id;
       institutionName = institution.official_name;
       stateOfAdmission = institution.state_name;
+      assignedZoneId = institution.zone_org_id;
+      assignedUnionId = institution.union_org_id;
+      regionalAssignmentStatus = "classified";
     }
-  } else if (!NIGERIAN_STATES.has(residentialState) || !NIGERIAN_STATES.has(preferredRegionState)) {
-    redirect("/app/settings?profile=region-required");
+  } else {
+    if (!NIGERIAN_STATES.has(residentialState) || !NIGERIAN_STATES.has(preferredRegionState)) {
+      redirect("/app/settings?profile=region-required");
+    }
+    const { data: coverage, error: coverageError } = await supabase
+      .from("org_state_coverage")
+      .select("zone_org_id,union_org_id")
+      .eq("state_name", preferredRegionState)
+      .maybeSingle();
+    if (coverageError || !coverage?.zone_org_id || !coverage?.union_org_id) {
+      redirect("/app/settings?profile=regional-mapping-review");
+    }
+    assignedZoneId = coverage.zone_org_id;
+    assignedUnionId = coverage.union_org_id;
+    regionalAssignmentStatus = "classified";
   }
 
   const { error } = await supabase.from("profiles").upsert({
@@ -111,6 +130,9 @@ export async function updateMemberProfile(formData: FormData) {
     state_of_admission: category === "student" ? stateOfAdmission : null,
     residential_state: category === "non_student" ? residentialState : null,
     preferred_region_state: category === "non_student" ? preferredRegionState : null,
+    assigned_zone_id: assignedZoneId,
+    assigned_union_id: assignedUnionId,
+    regional_assignment_status: regionalAssignmentStatus,
     profile_completed: true,
   }, { onConflict: "id" });
   if (error) {
