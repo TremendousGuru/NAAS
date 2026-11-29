@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,7 +43,7 @@ export default async function NationalStructurePage({searchParams}:{searchParams
  const totalInstitutions=zones.reduce((sum,z)=>sum+Number(z.institution_count??0),0);
  const canChooseScope=authorized.some(a=>a.role==="national_admin");
  return <main className="member-app admin-leadership-page">
-  <header className="member-topbar"><Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Organizational structure</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/admin">Administration</Link></div></header>
+  <header className="member-topbar"><Link href="/admin" className="member-brand"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={190} height={54} priority style={{width:"auto",height:34}}/><b>Organizational structure</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/admin">Administration</Link></div></header>
   <div className="admin-leadership-main">
    <Link href="/admin" className="admin-return-link">← Return to administration</Link>
    <nav className="admin-portal-switcher"><Link href="/admin/organizations">Organizations</Link><Link href="/admin/members">Member directory</Link><Link href="/admin/onboarding">Administrator appointments</Link><Link href="/admin/structure">My organizational structure</Link></nav>
