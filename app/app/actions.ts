@@ -512,7 +512,10 @@ export async function registerForCommunityEvent(formData:FormData) {
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user) redirect("/login");
   const {error}=await supabase.rpc("register_for_event",{p_event_id:eventId});
-  if(error) redirect("/app/events?result=registration-failed");
+  if(error) {
+    if(error.message.toLowerCase().includes("complete your member profile")) redirect("/app/events?result=profile-required");
+    redirect("/app/events?result=registration-failed");
+  }
   revalidatePath("/app/events"); revalidatePath("/app/notifications");
   redirect("/app/events?result=registered");
 }
