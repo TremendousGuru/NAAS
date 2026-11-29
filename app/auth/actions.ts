@@ -98,6 +98,11 @@ export async function signUp(formData: FormData) {
   const residence = safeText(formData.get("residential_state"), 80);
   let state = safeText(formData.get("state"), 80);
   let institutionName = "";
+  let institutionCategory = "";
+  let institutionOwnership = "";
+  let institutionCity = "";
+  let institutionRequestReason = "";
+  let institutionRequest = false;
 
   const states = new Set(["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"]);
   if (!email || !displayName || password.length < 10 || !phone ||
@@ -109,7 +114,17 @@ export async function signUp(formData: FormData) {
   if (!siteUrl) redirect("/login?mode=signup&error=Registration%20is%20temporarily%20unavailable.%20Please%20contact%20support.");
   const supabase = await createClient();
 
-  if (memberCategory === "student") {
+  if (memberCategory === "student" && institutionId === "not_listed") {
+    institutionName = safeText(formData.get("institution_name"), 240);
+    institutionCategory = safeText(formData.get("institution_category"), 120);
+    institutionOwnership = safeText(formData.get("institution_ownership"), 120);
+    institutionCity = safeText(formData.get("institution_city"), 120);
+    institutionRequestReason = safeText(formData.get("institution_request_reason"), 1000);
+    institutionRequest = true;
+    if (institutionName.length < 2 || !states.has(state) || !institutionCategory || !institutionOwnership) {
+      redirect("/login?mode=signup&error=Enter%20the%20institution%20name,%20state,%20category%20and%20ownership%20to%20submit%20a%20verification%20request");
+    }
+  } else if (memberCategory === "student") {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!uuid.test(institutionId)) {
       redirect("/login?mode=signup&error=Choose%20an%20institution%20from%20the%20approved%20directory");
@@ -138,14 +153,19 @@ export async function signUp(formData: FormData) {
         full_name: displayName,
         phone,
         member_category: memberCategory,
-        institution_id: memberCategory === "student" ? institutionId : null,
+        institution_id: memberCategory === "student" && !institutionRequest ? institutionId : null,
         institution_name: memberCategory === "student" ? institutionName : null,
         state_of_admission: memberCategory === "student" ? state : null,
+        institution_request: institutionRequest,
+        institution_category: institutionRequest ? institutionCategory : null,
+        institution_ownership: institutionRequest ? institutionOwnership : null,
+        institution_city: institutionRequest ? institutionCity : null,
+        institution_request_reason: institutionRequest ? institutionRequestReason : null,
         course_of_study: memberCategory === "student" ? course : null,
         level_of_study: memberCategory === "student" ? level : null,
         residential_state: memberCategory === "non_student" ? residence : null,
         preferred_region_state: memberCategory === "non_student" ? state : null,
-        onboarding_version: "naasconnect-v2",
+        onboarding_version: "naasconnect-v3",
       },
       emailRedirectTo: new URL("/auth/callback", siteUrl).toString(),
     },
