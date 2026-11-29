@@ -99,7 +99,8 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           published:"Your post has been published.",empty:"Write a message before publishing.",
           "title-required":"Organization announcements need a title of at least three characters.",
           "not-authorized":"You do not have an active administrator assignment for that organization.",
-          "membership-required":"An active NAAS membership is required to publish.",
+          "membership-required":"An active NAAS membership is required for this organization-specific action.",
+          "profile-required":"Complete your member profile before publishing a community update.",
           "not-published":"The post could not be published. Check your access and try again.",
           "media-too-large":"Media files must be 10 MB or smaller.", "media-invalid":"Choose a supported image or video file.",
           "media-upload-failed":"The media upload failed. Please try again."
