@@ -7,6 +7,7 @@ export const revalidate=0;
 
 type StructureRow={id:string;parent_id:string|null;org_type:string;name:string;state_name:string|null;status:string;member_count:number;student_count:number;institution_count:number};
 type AdminAssignment={org_id:string;role:string};
+type InstitutionRecord={id:string;institution_code:string;official_name:string;common_name:string|null;institution_category:string;state_name:string;city_town:string|null;zone_org_id:string;union_org_id:string};
 
 export default async function NationalStructurePage({searchParams}:{searchParams:Promise<{org?:string}>}){
  const params=await searchParams;
@@ -26,7 +27,13 @@ export default async function NationalStructurePage({searchParams}:{searchParams
  const root=rows.find(r=>r.id===rootOrgId)??rows[0];
  const unions=root.org_type==="national"?rows.filter(r=>r.org_type==="union"):root.org_type==="union"?[root]:[];
  const zones=root.org_type==="zone"?[root]:rows.filter(r=>r.org_type==="zone");
- const campuses=rows.filter(r=>r.org_type==="campus");
+ const {data:institutionRows,error:institutionError}=await supabase.from("tertiary_institutions")
+  .select("id,institution_code,official_name,common_name,institution_category,state_name,city_town,zone_org_id,union_org_id")
+  .eq("verification_status","approved").order("state_name").order("official_name");
+ const visibleZoneIds=new Set(zones.map(z=>z.id));
+ const institutions=((institutionRows??[]) as InstitutionRecord[]).filter(item=>visibleZoneIds.has(item.zone_org_id));
+ const institutionsByZone=new Map(zones.map(zone=>[zone.id,institutions.filter(item=>item.zone_org_id===zone.id)]));
+ const {count:pendingInstitutionCount}=await supabase.from("institution_verification_queue").select("id",{count:"exact",head:true});
  const totalMembers=zones.reduce((sum,z)=>sum+Number(z.member_count??0),0);
  const totalStudents=zones.reduce((sum,z)=>sum+Number(z.student_count??0),0);
  const totalInstitutions=zones.reduce((sum,z)=>sum+Number(z.institution_count??0),0);
@@ -41,7 +48,7 @@ export default async function NationalStructurePage({searchParams}:{searchParams
    <div className="admin-metrics">
     <article><div className="metric-top"><span>Unions in scope</span></div><strong>{unions.length}</strong><small>Under the selected National / Union scope</small></article>
     <article><div className="metric-top"><span>Zones in scope</span></div><strong>{zones.length}</strong><small>Grouped under their parent Union</small></article>
-    <article><div className="metric-top"><span>Universities / campuses</span></div><strong>{totalInstitutions}</strong><small>Verified campus records attached to Zones</small></article>
+    <article><div className="metric-top"><span>Approved tertiary institutions</span></div><strong>{totalInstitutions}</strong><small>Approved directory records classified across the existing Zones</small></article>
     <article><div className="metric-top"><span>Classified member profiles</span></div><strong>{totalMembers}</strong><small>Profiles assigned by approved state coverage</small></article>
    </div>
    <div className="admin-metrics"><article><div className="metric-top"><span>Student profiles</span></div><strong>{totalStudents}</strong><small>Classified using institution state</small></article></div>
@@ -49,8 +56,14 @@ export default async function NationalStructurePage({searchParams}:{searchParams
     <div className="portal-card-heading"><span>UNION CONFERENCE · {children.length} ZONES</span><h2>{union.name}</h2><p>Parent: {root.org_type==="national"?root.name:"National hierarchy"} · {union.status}</p></div>
     {children.length===0?<p className="portal-empty-inline">No Zone records are attached to this Union in the current scope.</p>:<div className="admin-executive-list">{children.map(zone=><article key={zone.id}><div><b>{zone.name}</b><small>States covered: {zone.state_name??"Not configured"}</small><small>{Number(zone.member_count??0)} classified profiles · {Number(zone.student_count??0)} students · {Number(zone.institution_count??0)} institutions</small><small><Link href={"/admin/structure?org="+zone.id}>Open Zone workspace data →</Link></small></div><span className="status-tag">{zone.status}</span></article>)}</div>}
    </section>})}
-   {root.org_type==="zone"&&<section className="portal-content-card"><div className="portal-card-heading"><span>ZONE INSTITUTIONS</span><h2>Universities and campuses</h2><p>Verified campus records attached directly to this Zone.</p></div>{campuses.length===0?<p className="portal-empty-inline">No university / campus records have been loaded yet. The National administrator can populate these after the verified institution dataset is supplied.</p>:<div className="admin-executive-list">{campuses.map(c=><article key={c.id}><div><b>{c.name}</b><small>{c.state_name??"State not recorded"} · {c.status}</small></div><span className="status-tag">{c.status}</span></article>)}</div>}</section>}
-   <section className="portal-content-card"><div className="portal-card-heading"><span>INSTITUTION DATA COMPLETION</span><h2>University directory onboarding</h2><p>University records will be attached to their correct Zones and inherit the parent Union. We will not invent campus records from free-text member entries.</p></div><p className="portal-empty-inline">Current verified campus records in this scope: {campuses.length||totalInstitutions}. Student profiles can already be provisionally classified by their selected institution state.</p><div className="portal-page-footer"><Link href="/admin/organizations">Manage organization records →</Link><Link href="/admin/onboarding">Invite administrators →</Link></div></section>
+   <section className="portal-content-card">
+    <div className="portal-card-heading"><span>APPROVED INSTITUTION DIRECTORY · {institutions.length} RECORDS IN SCOPE</span><h2>{root.org_type==="zone"?"Institutions assigned to this Zone":"Approved tertiary institutions by Zone"}</h2><p>Each institution is attached to its existing NAAS Zone and inherits that Zone's Union. The 98 pending-verification records remain in a separate review register.</p></div>
+    {institutionError?<p className="portal-inline-alert" role="alert">The approved institution directory could not be loaded.</p>:institutions.length===0?<p className="portal-empty-inline">No approved institutions are assigned to this scope.</p>:
+     <div className="admin-executive-list">{zones.map(zone=>{const zoneInstitutions=institutionsByZone.get(zone.id)??[];return <article key={zone.id}><div><b>{zone.name}</b><small>{zone.state_name??"State coverage not configured"} · {zoneInstitutions.length} institutions</small>
+       {zoneInstitutions.map(item=><div key={item.id} className="institution-verification-item"><div><b>{item.official_name}</b><small>{item.institution_code} · {item.institution_category} · {item.state_name}{item.city_town?" · "+item.city_town:""}</small>{item.common_name&&<small>Also known as: {item.common_name}</small>}</div></div>)}
+     </div><span className="status-tag">{zoneInstitutions.length} records</span></article>})}</div>}
+   </section>
+   <section className="portal-content-card"><div className="portal-card-heading"><span>SEPARATE VERIFICATION REGISTER</span><h2>{pendingInstitutionCount??0} institutions awaiting verification</h2><p>These records are not included in the 365 approved directory. Zone review, Union endorsement and National approval remain required before any record enters the approved directory.</p></div><div className="portal-page-footer"><Link href="/admin/institution-verification">Open pending institution verification →</Link><Link href="/admin/onboarding">Invite administrators →</Link><Link href="/admin/organizations">Manage organization records →</Link></div></section>
    <footer className="portal-page-footer"><span>Live regional structure · verified administrator scope</span><span>Member counts are based on profile classification, not guessed institution data.</span></footer>
   </div>
  </main>;
