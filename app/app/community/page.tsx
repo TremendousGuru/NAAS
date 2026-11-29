@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PortalSideNav from "../PortalSideNav";
+import CommunityStories from "../CommunityStories";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteCommunityStatus, publishCommunityStatus, publishCommunityPost, reportCommunityPost, reviewCommunityPostReport, reviewGlobalCommunityPostReport, hideGlobalCommunityPost } from "../actions";
@@ -8,8 +9,10 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 type StatusRow = {
-  id: string; content: string; media_url: string | null; created_at: string;
-  expires_at: string; author_user_id: string; author_org_id: string | null;
+  id: string; content: string; media_url: string | null; media_path: string | null;
+  media_signed_url?: string | null; created_at: string; expires_at: string;
+  author_user_id: string; author_org_id: string | null;
+  author_name?: string; author_avatar_url?: string | null;
 };
 type CommunityPost = {
   id: string; author_user_id: string; author_org_id: string | null;
@@ -46,8 +49,8 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  const [statusResult, membershipResult, postResult, organizationResult, reportResult] = await Promise.all([
-    supabase.from("community_statuses").select("id,content,media_url,created_at,expires_at,author_user_id,author_org_id")
+  const [statusResult, membershipResult, postResult, organizationResult, reportResult, profileResult] = await Promise.all([
+    supabase.from("community_statuses").select("id,content,media_url,media_path,created_at,expires_at,author_user_id,author_org_id")
       .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(50),
     supabase.from("org_memberships").select("id,org_id,role,status,org_units(name,org_type)")
       .eq("user_id", user.id).eq("status", "active"),
@@ -57,8 +60,31 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
     supabase.from("community_post_reports")
       .select("id,post_id,reason,details,status,created_at,community_posts!inner(id,author_org_id,post_type,title,content,status)")
       .in("status", ["open", "reviewing"]).order("created_at", { ascending: false }).limit(50),
+    supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle(),
   ]);
-  const statuses = (statusResult.data ?? []) as StatusRow[];
+  const rawStatuses = (statusResult.data ?? []) as StatusRow[];
+  const statusAuthorIds = [...new Set(rawStatuses.map(status=>status.author_user_id))];
+  const { data: statusAuthors } = statusAuthorIds.length
+    ? await supabase.from("profiles").select("id,display_name,avatar_url").in("id",statusAuthorIds)
+    : { data: [] as {id:string;display_name:string|null;avatar_url:string|null}[] };
+  const orgs = new Map((organizationResult.data ?? []).map(item => [item.id, item]));
+  const authorMap = new Map((statusAuthors ?? []).map(author=>[author.id,author]));
+  const statuses = await Promise.all(rawStatuses.map(async status => {
+    let mediaSignedUrl: string | null = null;
+    if(status.media_path) {
+      const {data}=await supabase.storage.from("community-media").createSignedUrl(status.media_path,3600);
+      mediaSignedUrl=data?.signedUrl??null;
+    }
+    const author=authorMap.get(status.author_user_id);
+    const organization=status.author_org_id?orgs.get(status.author_org_id):null;
+    return {
+      ...status,
+      media_signed_url:mediaSignedUrl,
+      author_name:organization?.name??author?.display_name??"NAAS member",
+      author_avatar_url:author?.avatar_url??null,
+    };
+  }));
+  const profileCompleted = profileResult.data?.profile_completed === true;
   const rawPosts = (postResult.data ?? []) as CommunityPost[];
   const posts = await Promise.all(rawPosts.map(async post => {
     if (!post.media_path) return post;
@@ -66,7 +92,6 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
     return { ...post, media_signed_url: data?.signedUrl ?? null };
   }));
   const memberships = membershipResult.data ?? [];
-  const activeMembership = memberships.length > 0;
   const adminMemberships = memberships.filter(item => ["national_admin","union_admin","zone_admin","campus_admin","church_admin"].includes(item.role));
   const isNationalAdmin = adminMemberships.some(item => item.role === "national_admin");
   let globalModerationReports: GlobalModerationReport[] = [];
@@ -82,8 +107,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
   const scopedModerationReports = adminMemberships.length
     ? moderationReports.filter(report => Boolean(report.community_posts?.author_org_id))
     : [];
-  const orgs = new Map((organizationResult.data ?? []).map(item => [item.id, item]));
-  const feedError = postResult.error || membershipResult.error || organizationResult.error;
+  const feedError = postResult.error || membershipResult.error || organizationResult.error || profileResult.error;
   return (
     <main className="member-app portal-app-frame"><PortalSideNav/><div className="portal-main-column">
       <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><Link href="/app">Overview</Link></header>
@@ -207,15 +231,14 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
 
         <section className="portal-content-card community-composer-card">
           <div className="portal-card-heading"><span>24-HOUR UPDATES</span><h2>Global status</h2><p>Short-lived member and organization updates expire automatically after 24 hours.</p></div>
-          {activeMembership && <form action={publishCommunityStatus} className="member-status-composer">
+          {profileCompleted ? <form action={publishCommunityStatus} className="member-status-composer">
             <label>Post as<select name="author_org_id" defaultValue=""><option value="">My personal account</option>{adminMemberships.map(item=>{const org=Array.isArray(item.org_units)?item.org_units[0]:item.org_units;return <option key={item.id} value={item.org_id}>{org?.name??"Authorized organization"}</option>;})}</select></label>
             <label htmlFor="community-status-content">Your status</label><textarea id="community-status-content" name="content" maxLength={2000} minLength={1} required placeholder="Share a brief update."/>
-            <label>Optional media link<input name="media_url" type="url" placeholder="https://..."/></label><div><small>Visible to authenticated members · Expires after 24 hours</small><button type="submit">Publish status</button></div>
-          </form>}
-          {!activeMembership && <p className="portal-inline-alert">Status publishing becomes available after an organization membership is approved. <Link href="/app/membership">View membership options</Link></p>}
-          {statusResult.error ? <div className="directory-empty" role="alert"><h3>Statuses are temporarily unavailable</h3></div>
-          : statuses.length===0 ? <div className="directory-empty"><h3>No active statuses yet</h3><p>Short-lived updates will appear here.</p></div>
-          : <div className="directory-card-grid">{statuses.map(status=><article className="directory-card" key={status.id}><div className="directory-card-top"><span className="directory-org-mark">NAAS</span><span className="directory-active-label">Active status</span></div><p className="directory-description" style={{whiteSpace:"pre-wrap"}}>{status.content}</p>{status.media_url&&<a className="directory-card-link" href={status.media_url} target="_blank" rel="noreferrer">Open attached media ↗</a>}<div className="directory-meta"><span>{new Date(status.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</span><span>Expires {new Date(status.expires_at).toLocaleString("en-NG",{dateStyle:"short",timeStyle:"short"})}</span></div>{status.author_user_id===user.id&&<form action={deleteCommunityStatus}><input type="hidden" name="status_id" value={status.id}/><button type="submit">Delete status</button></form>}</article>)}</div>}
+            <label>Photo or video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"/></label>
+            <label>Or add a media link <span className="profile-help">(optional)</span><input name="media_url" type="url" placeholder="https://..."/></label><div><small>Visible to authenticated members · Up to 10 MB · Expires after 24 hours</small><button type="submit">Share story</button></div>
+          </form> : <p className="portal-inline-alert">Complete your member profile before sharing a personal story. <Link href="/app/settings">Complete profile</Link></p>}
+          {statusResult.error ? <div className="directory-empty" role="alert"><h3>Stories are temporarily unavailable</h3></div>
+          : <CommunityStories statuses={statuses.map(status=>({id:status.id,content:status.content,mediaUrl:status.media_signed_url??status.media_url,createdAt:status.created_at,expiresAt:status.expires_at,authorUserId:status.author_user_id,authorOrgId:status.author_org_id,authorName:status.author_name??"NAAS member",authorAvatarUrl:status.author_avatar_url??null}))} userId={user.id} deleteAction={deleteCommunityStatus}/>
         </section>
         <footer className="directory-footer">Only authenticated members can access the community feed. Organization announcements and reports are restricted by the active database authorization policies.</footer>
       </div>
