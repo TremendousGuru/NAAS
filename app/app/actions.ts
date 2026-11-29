@@ -61,6 +61,45 @@ export async function updateMemberProfile(formData: FormData) {
   if (authError || !user) redirect("/login");
 
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (category === "student" && institutionIdInput === "not_listed") {
+    const institutionName = String(formData.get("institution_name") ?? "").trim().slice(0, 240);
+    const institutionState = String(formData.get("institution_state") ?? "").trim();
+    const institutionCategory = String(formData.get("institution_category") ?? "").trim().slice(0, 120);
+    const institutionOwnership = String(formData.get("institution_ownership") ?? "").trim().slice(0, 120);
+    const institutionCity = String(formData.get("institution_city") ?? "").trim().slice(0, 120);
+    const reason = String(formData.get("institution_request_reason") ?? "").trim().slice(0, 1000);
+    if (institutionName.length < 2 || !NIGERIAN_STATES.has(institutionState) || !institutionCategory || !institutionOwnership) {
+      redirect("/app/settings?profile=institution-request-invalid");
+    }
+    const { error: profileError } = await supabase.from("profiles").upsert({
+      id: user.id,
+      display_name: displayName,
+      phone: phone || null,
+      member_category: "student",
+      institution_id: null,
+      institution_name: institutionName,
+      course_of_study: course || null,
+      level_of_study: level || null,
+      state_of_origin: stateOfOrigin || null,
+      residential_state: null,
+      preferred_region_state: null,
+    }, { onConflict: "id" });
+    if (profileError) redirect("/app/settings?profile=not-saved");
+    const { error: requestError } = await supabase.rpc("submit_member_institution_request", {
+      p_official_name: institutionName,
+      p_institution_category: institutionCategory,
+      p_ownership: institutionOwnership,
+      p_state_name: institutionState,
+      p_city_town: institutionCity || null,
+      p_reason: reason || null,
+    });
+    if (requestError) redirect("/app/settings?profile=institution-request-failed");
+    revalidatePath("/app");
+    revalidatePath("/app/settings");
+    revalidatePath("/admin/institution-verification");
+    redirect("/app/settings?profile=institution-review");
+  }
+
   if (category === "student") {
     if (!uuid.test(institutionIdInput)) redirect("/app/settings?profile=institution-required");
     const { data: institution, error: institutionError } = await supabase
@@ -98,6 +137,7 @@ export async function updateMemberProfile(formData: FormData) {
     phone: phone || null,
     member_category: category,
     institution_id: category === "student" ? institutionIdInput : null,
+    institution_name: null,
     course_of_study: category === "student" ? course || null : null,
     level_of_study: category === "student" ? level || null : null,
     state_of_origin: stateOfOrigin || null,
