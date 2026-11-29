@@ -450,8 +450,12 @@ export async function createCommunityEvent(formData: FormData) {
   const supabase=await createClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user) redirect("/login");
-  const {data:memberships,error:membershipError}=await supabase.from("org_memberships").select("id,org_id,role").eq("user_id",user.id).eq("status","active");
-  if(membershipError||!memberships?.length) redirect("/app/events?result=membership-required");
+  const [membershipResult,profileResult]=await Promise.all([
+    supabase.from("org_memberships").select("id,org_id,role").eq("user_id",user.id).eq("status","active"),
+    supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle(),
+  ]);
+  const memberships=membershipResult.data??[];
+  if((membershipResult.error||memberships.length===0)&&profileResult.data?.profile_completed!==true) redirect("/app/events?result=profile-required");
   if(organizerOrgId&&!memberships.some(m=>m.org_id===organizerOrgId&&["national_admin","union_admin","zone_admin","campus_admin","church_admin"].includes(m.role))) redirect("/app/events?result=not-authorized");
   let coverPath:string|null=null;
   if(cover instanceof File&&cover.size>0) {
