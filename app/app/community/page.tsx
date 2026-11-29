@@ -243,7 +243,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           <div className="portal-card-heading"><span>24-HOUR UPDATES</span><h2>Global status</h2><p>Short-lived member and organization updates expire automatically after 24 hours.</p></div>
           {profileCompleted ? <form action={publishCommunityStatus} className="member-status-composer">
             <label>Post as<select name="author_org_id" defaultValue=""><option value="">My personal account</option>{adminMemberships.map(item=>{const org=Array.isArray(item.org_units)?item.org_units[0]:item.org_units;return <option key={item.id} value={item.org_id}>{org?.name??"Authorized organization"}</option>;})}</select></label>
-            <label htmlFor="community-status-content">Your status</label><textarea id="community-status-content" name="content" maxLength={2000} minLength={1} required placeholder="Share a brief update."/>
+            <label htmlFor="community-status-content">Your status</label><textarea id="community-status-content" name="content" maxLength={2000} placeholder="Share a brief update or add media below."/>
             <label>Photo or video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"/></label>
             <label>Or add a media link <span className="profile-help">(optional)</span><input name="media_url" type="url" placeholder="https://..."/></label><div><small>Visible to authenticated members · Up to 10 MB · Expires after 24 hours</small><button type="submit">Share story</button></div>
           </form> : <p className="portal-inline-alert">Complete your member profile before sharing a personal story. <Link href="/app/settings">Complete profile</Link></p>}
