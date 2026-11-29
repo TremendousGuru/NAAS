@@ -17,7 +17,11 @@ export default async function PublicEventDetailPage({params}:{params:Promise<{id
     supabase.from("community_events").select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path").eq("id",id).eq("status","published").is("audience_org_id",null).maybeSingle(),
     supabase.auth.getUser(),
   ]);
-  const {data:memberProfile}=user?await supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle():{data:null};
+  const [profileResult,membershipResult]=user?await Promise.all([
+    supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle(),
+    supabase.from("org_memberships").select("id").eq("user_id",user.id).eq("status","active").limit(1),
+  ]):[{data:null},{data:[]}];
+  const canRegister=profileResult.data?.profile_completed===true||(membershipResult.data?.length??0)>0;
   if(!event) notFound();
   let coverUrl:string|null=null;
   if(event.cover_media_path){const {data}=await supabase.storage.from("community-media").createSignedUrl(event.cover_media_path,3600);coverUrl=data?.signedUrl??null;}
@@ -40,7 +44,7 @@ export default async function PublicEventDetailPage({params}:{params:Promise<{id
           {event.meeting_url&&<p className="mt-6"><a href={event.meeting_url} target="_blank" rel="noreferrer" className="font-bold text-blue-800">Open online meeting link ↗</a></p>}
           <div className="mt-10 border-t border-slate-200 pt-7">
             {event.requires_registration ? user
-              ? memberProfile?.profile_completed ? <form action={registerForCommunityEvent}><input type="hidden" name="event_id" value={event.id}/><button type="submit" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-bold text-white">Register for this event</button></form>
+              ? canRegister ? <form action={registerForCommunityEvent}><input type="hidden" name="event_id" value={event.id}/><button type="submit" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-bold text-white">Register for this event</button></form>
                 : <div><Link href="/app/settings" className="inline-flex rounded-full bg-slate-900 px-6 py-3 text-sm font-bold text-white">Complete your member profile</Link><p className="mt-3 text-xs text-slate-500">Your member profile must be complete before registration can be confirmed.</p></div>
               : <div><Link href="/login" className="inline-flex rounded-full bg-slate-900 px-6 py-3 text-sm font-bold text-white">Sign in to register</Link><p className="mt-3 text-xs text-slate-500">You need a NAASCONNECT member account to register.</p></div>
               : <p className="text-sm font-semibold text-slate-700">Registration is not required for this event.</p>}
