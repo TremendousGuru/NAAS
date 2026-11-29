@@ -5,10 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 export const revalidate=60;
 type Article={id:string;slug:string;title:string;excerpt:string;category:string;cover_image_path:string|null;published_at:string|null;created_at:string};
 export default async function PublicNewsPage(){
- const supabase=await createClient();
- const {data:rows,error}=await supabase.from("news_articles").select("id,slug,title,excerpt,category,cover_image_path,published_at,created_at").eq("status","published").is("audience_org_id",null).order("published_at",{ascending:false}).limit(30);
+ const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL??"";
+ const supabaseConfigured=supabaseUrl.startsWith("https://")&&!/example\.supabase\.co|placeholder/i.test(supabaseUrl);
+ const supabase=supabaseConfigured?await createClient():null;
+ const {data:rows,error}=supabase?await supabase.from("news_articles").select("id,slug,title,excerpt,category,cover_image_path,published_at,created_at").eq("status","published").is("audience_org_id",null).order("published_at",{ascending:false}).limit(30):{data:[],error:null};
  const articles=await Promise.all(((rows??[]) as Article[]).map(async article=>{
-  if(!article.cover_image_path)return {...article,cover_url:null as string|null};
+  if(!article.cover_image_path||!supabase)return {...article,cover_url:null as string|null};
   const {data}=await supabase.storage.from("community-media").createSignedUrl(article.cover_image_path,3600);
   return {...article,cover_url:data?.signedUrl??null};
  }));
