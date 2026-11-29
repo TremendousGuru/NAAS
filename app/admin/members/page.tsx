@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,7 +34,7 @@ export default async function MemberDirectoryPage({searchParams}:{searchParams:P
  const unions=structure.filter(o=>o.org_type==="union");
  const base="/admin/members";
  return <main className="member-app admin-leadership-page">
-  <header className="member-topbar"><Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>National membership directory</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/admin">Administration</Link></div></header>
+  <header className="member-topbar"><Link href="/admin" className="member-brand"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={190} height={54} priority style={{width:"auto",height:34}}/><b>National membership directory</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/admin">Administration</Link></div></header>
   <div className="admin-leadership-main">
    <Link href="/admin/structure" className="admin-return-link">← Organizational structure</Link>
    <nav className="admin-portal-switcher"><Link href="/admin/structure">National structure</Link><Link href="/admin/members">Member directory</Link><Link href="/admin/onboarding">Administrator appointments</Link></nav>
