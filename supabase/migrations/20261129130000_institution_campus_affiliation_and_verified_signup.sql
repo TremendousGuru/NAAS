@@ -43,7 +43,7 @@ select
   i.zone_org_id,
   'campus',
   i.official_name,
-  'campus-' || lower(regexp_replace(i.institution_code,'[^a-z0-9]+','-','g')),
+  'campus-' || regexp_replace(lower(i.institution_code),'[^a-z0-9]+','-','g'),
   'active',
   i.state_name,
   i.official_name,
