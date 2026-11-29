@@ -213,8 +213,12 @@ export async function publishCommunityStatus(formData: FormData) {
   const content = String(formData.get("content") ?? "").trim().slice(0, 2000);
   const mediaUrlRaw = String(formData.get("media_url") ?? "").trim();
   const orgId = String(formData.get("author_org_id") ?? "").trim();
+  const mediaFile = formData.get("media");
   let mediaUrl: string | null = null;
   if (!content) redirect("/app/community?status=empty");
+  if (mediaFile instanceof File && mediaFile.size > 10 * 1024 * 1024) redirect("/app/community?status=media-too-large");
+  if (mediaFile instanceof File && mediaFile.size > 0 && !["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(mediaFile.type)) redirect("/app/community?status=media-invalid");
+  if (mediaUrlRaw && mediaFile instanceof File && mediaFile.size > 0) redirect("/app/community?status=choose-one-media");
   if (mediaUrlRaw) {
     try {
       const parsed = new URL(mediaUrlRaw);
@@ -225,14 +229,29 @@ export async function publishCommunityStatus(formData: FormData) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
-  if (orgId) {
-    const { error } = await supabase.from("community_statuses").insert({ author_user_id: user.id, author_org_id: orgId, content, media_url: mediaUrl });
-    if (error) redirect("/app/community?status=not-published");
-  } else {
+  if (!orgId) {
     const { data: profile, error: profileError } = await supabase.from("profiles").select("profile_completed").eq("id", user.id).maybeSingle();
     if (profileError || !profile?.profile_completed) redirect("/app/community?status=profile-required");
-    const { error } = await supabase.from("community_statuses").insert({ author_user_id: user.id, author_org_id: null, content, media_url: mediaUrl });
-    if (error) redirect("/app/community?status=not-published");
+  }
+
+  let mediaPath: string | null = null;
+  if (mediaFile instanceof File && mediaFile.size > 0) {
+    const extension = ({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","video/mp4":"mp4","video/webm":"webm" } as Record<string,string>)[mediaFile.type];
+    mediaPath = user.id + "/statuses/" + crypto.randomUUID() + "." + extension;
+    const { error: uploadError } = await supabase.storage.from("community-media").upload(mediaPath, mediaFile, { contentType: mediaFile.type, upsert: false });
+    if (uploadError) redirect("/app/community?status=media-upload-failed");
+  }
+
+  const { error } = await supabase.from("community_statuses").insert({
+    author_user_id: user.id,
+    author_org_id: orgId || null,
+    content,
+    media_url: mediaUrl,
+    media_path: mediaPath,
+  });
+  if (error) {
+    if (mediaPath) await supabase.storage.from("community-media").remove([mediaPath]);
+    redirect("/app/community?status=not-published");
   }
   revalidatePath("/app"); revalidatePath("/app/community");
   redirect("/app/community?status=published");
@@ -245,8 +264,10 @@ export async function deleteCommunityStatus(formData: FormData) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
+  const { data: status } = await supabase.from("community_statuses").select("media_path").eq("id",statusId).eq("author_user_id",user.id).maybeSingle();
   const { error } = await supabase.from("community_statuses").delete().eq("id", statusId);
   if (error) redirect("/app/community?status=delete-failed");
+  if (status?.media_path) await supabase.storage.from("community-media").remove([status.media_path]);
   revalidatePath("/app"); revalidatePath("/app/community");
   redirect("/app/community?status=deleted");
 }
