@@ -119,6 +119,27 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           <p>Share updates, listen to updates from members and stay connected with the wider faith community.</p>
         </header>
         <CommunityStories statuses={statuses.map(status=>({id:status.id,content:status.content,mediaUrl:status.media_signed_url??status.media_url,createdAt:status.created_at,expiresAt:status.expires_at,authorUserId:status.author_user_id,authorOrgId:status.author_org_id,authorName:status.author_name??"NAAS member",authorAvatarUrl:status.author_avatar_url??null}))} userId={user.id} deleteAction={deleteCommunityStatus}/>
+        <aside className="community-right-rail" aria-label="Community highlights">
+          <section className="community-rail-card">
+            <span className="community-rail-kicker">COMMUNITY UPDATES</span>
+            <h3>Global Status</h3>
+            <p>{statuses.length ? statuses.length + " active member and organization updates are available now." : "Share an update and help members stay connected across the association."}</p>
+            <a href="#community-status-content">Share a status →</a>
+          </section>
+          <section className="community-rail-card">
+            <span className="community-rail-kicker">PROGRAMMES</span>
+            <h3>Upcoming Events</h3>
+            <p>Discover fellowships, Bible studies, campus programmes and national gatherings.</p>
+            <Link href="/app/events">Explore events →</Link>
+          </section>
+          <section className="community-rail-card">
+            <span className="community-rail-kicker">DISCOVER</span>
+            <h3>Suggested Fellowships</h3>
+            <p>Find an active student fellowship and connect with your campus community.</p>
+            {(organizationResult.data??[]).filter(org=>org.org_type==="campus").slice(0,3).map(org=><Link className="community-suggested-org" key={org.id} href={"/app/directory/"+org.id}><span>{org.name.slice(0,1).toUpperCase()}</span><b>{org.name}</b></Link>)}
+            <Link href="/app/directory?type=campus">Browse all fellowships →</Link>
+          </section>
+        </aside>
 
         {params.feed && <p className={params.feed==="published"?"portal-inline-success":"portal-inline-alert"} role="status">{({
           published:"Your post has been published.",empty:"Write a message before publishing.",
