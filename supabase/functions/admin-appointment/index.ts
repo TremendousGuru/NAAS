@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
       .from("org_memberships")
       .upsert({
         org_id: seat.org_id,
-        user_id: invitation.user.id,
+        user_id: invitedUserId,
         role: seat.admin_role,
         status: "pending",
         approved_by: request.reviewed_by,
