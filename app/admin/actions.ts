@@ -296,3 +296,58 @@ export async function assignInstitutionVerificationState(formData: FormData) {
   revalidatePath("/admin/institution-verification");
   redirect("/admin/institution-verification?result=assigned");
 }
+
+
+export async function publishNewsArticle(formData: FormData) {
+  const title=String(formData.get("title")??"").trim().slice(0,180);
+  const excerpt=String(formData.get("excerpt")??"").trim().slice(0,500);
+  const body=String(formData.get("body")??"").trim().slice(0,30000);
+  const category=String(formData.get("category")??"News").trim().slice(0,80)||"News";
+  const requestedSlug=String(formData.get("slug")??"").trim().toLowerCase();
+  const audienceOrgId=String(formData.get("audience_org_id")??"").trim();
+  const status=String(formData.get("status")??"published");
+  const cover=formData.get("cover");
+  const slug=(requestedSlug||title.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")).slice(0,180);
+  if(title.length<4||excerpt.length<10||body.length<20||!/[a-z0-9]+(?:-[a-z0-9]+)*/.test(slug)||!["draft","published"].includes(status)) redirect("/admin/news?result=invalid");
+  if(audienceOrgId&&!UUID.test(audienceOrgId)) redirect("/admin/news?result=invalid-scope");
+  if(cover instanceof File&&cover.size>0&&(cover.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(cover.type))) redirect("/admin/news?result=cover-invalid");
+
+  const supabase=await createClient();
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError||!user) redirect("/login");
+  const {data:memberships,error:membershipError}=await supabase.from("org_memberships").select("id,org_id,role").eq("user_id",user.id).eq("status","active");
+  const adminMemberships=(memberships??[]).filter(m=>["national_admin","union_admin","zone_admin","campus_admin","church_admin"].includes(m.role));
+  const canPublishPublic=adminMemberships.some(m=>m.role==="national_admin");
+  if(membershipError||(!audienceOrgId&&!canPublishPublic)||(audienceOrgId&&!adminMemberships.some(m=>m.org_id===audienceOrgId))) redirect("/admin/news?result=not-authorized");
+
+  let coverPath:string|null=null;
+  if(cover instanceof File&&cover.size>0){
+    const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as Record<string,string>)[cover.type];
+    coverPath=user.id+"/news/"+crypto.randomUUID()+"."+ext;
+    const {error}=await supabase.storage.from("community-media").upload(coverPath,cover,{contentType:cover.type,upsert:false});
+    if(error) redirect("/admin/news?result=cover-upload-failed");
+  }
+  const {error}=await supabase.from("news_articles").insert({
+    slug,title,excerpt,body,category,cover_image_path:coverPath,
+    audience_org_id:audienceOrgId||null,author_id:user.id,status,
+    published_at:status==="published"?new Date().toISOString():null,
+  });
+  if(error){
+    if(coverPath) await supabase.storage.from("community-media").remove([coverPath]);
+    redirect("/admin/news?result="+(/duplicate|unique/i.test(error.message)?"slug-taken":"save-failed"));
+  }
+  revalidatePath("/news");revalidatePath("/app/news");revalidatePath("/admin/news");
+  redirect("/admin/news?result="+status);
+}
+
+export async function archiveNewsArticle(formData: FormData) {
+  const articleId=String(formData.get("article_id")??"").trim();
+  if(!UUID.test(articleId)) redirect("/admin/news?result=invalid");
+  const supabase=await createClient();
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError||!user) redirect("/login");
+  const {error}=await supabase.from("news_articles").update({status:"archived"}).eq("id",articleId);
+  if(error) redirect("/admin/news?result=archive-failed");
+  revalidatePath("/news");revalidatePath("/app/news");revalidatePath("/admin/news");
+  redirect("/admin/news?result=archived");
+}
