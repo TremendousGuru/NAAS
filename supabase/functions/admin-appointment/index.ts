@@ -99,6 +99,11 @@ Deno.serve(async (req) => {
       configuredAppOrigin,
     ).toString();
 
+    // A nominee may already be a registered NAAS member. Supabase's
+    // invite endpoint rejects confirmed accounts, so support both paths:
+    // new users receive an invite; existing confirmed users receive a
+    // passwordless sign-in link to the same verified email address.
+    let invitedUserId: string | null = null;
     const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
       request.nominee_email,
       {
@@ -112,9 +117,47 @@ Deno.serve(async (req) => {
       },
     );
 
-    if (inviteError || !invitation.user) {
-      return json({ error: inviteError?.message ?? "Invitation failed" }, 502);
+    if (!inviteError && invitation.user) {
+      invitedUserId = invitation.user.id;
+    } else {
+      let existingUser: { id: string; email?: string; email_confirmed_at?: string | null } | null = null;
+      // Admin listUsers is paginated. Search server-side in bounded pages
+      // without exposing whether an address exists to the requesting admin.
+      for (let page = 1; page <= 50; page += 1) {
+        const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (usersError) {
+          return json({ error: "Could not verify the nominee account. Please retry later." }, 502);
+        }
+        existingUser = usersPage.users.find(
+          (candidate) => (candidate.email ?? "").toLowerCase() === request.nominee_email.toLowerCase(),
+        ) ?? null;
+        if (existingUser || usersPage.users.length < 1000) break;
+      }
+
+      if (!existingUser || !existingUser.email_confirmed_at) {
+        return json({ error: inviteError?.message ?? "The nominee account could not be invited." }, 502);
+      }
+
+      const emailClient = createClient(url, anon, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { error: linkError } = await emailClient.auth.signInWithOtp({
+        email: request.nominee_email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: redirectTo,
+        },
+      });
+      if (linkError) {
+        return json({ error: "Could not send the secure sign-in link to the existing member." }, 502);
+      }
+      invitedUserId = existingUser.id;
     }
+
+    if (!invitedUserId) return json({ error: "Invitation could not be associated with a user account." }, 502);
 
     const now = new Date().toISOString();
     // Record the invited identity before membership provisioning. Acceptance
@@ -124,7 +167,7 @@ Deno.serve(async (req) => {
       .from("admin_appointment_requests")
       .update({
         status: "invited",
-        invited_user_id: invitation.user.id,
+        invited_user_id: invitedUserId,
         invited_at: now,
       })
       .eq("id", request.id)
