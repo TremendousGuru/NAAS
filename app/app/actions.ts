@@ -48,28 +48,63 @@ export async function updateMemberProfile(formData: FormData) {
   const displayName = String(formData.get("display_name") ?? "").trim().slice(0, 120);
   const phone = String(formData.get("phone") ?? "").trim().slice(0, 32);
   const category = String(formData.get("member_category") ?? "").trim();
-  const institution = String(formData.get("institution_name") ?? "").trim().slice(0, 180);
+  const institutionIdInput = String(formData.get("institution_id") ?? "").trim();
+  const manualInstitution = String(formData.get("institution_name") ?? "").trim().slice(0, 180);
   const course = String(formData.get("course_of_study") ?? "").trim().slice(0, 120);
   const level = String(formData.get("level_of_study") ?? "").trim().slice(0, 80);
   const stateOfOrigin = String(formData.get("state_of_origin") ?? "").trim();
-  const stateOfAdmission = String(formData.get("state_of_admission") ?? "").trim();
+  const manualStateOfAdmission = String(formData.get("state_of_admission") ?? "").trim();
   const residentialState = String(formData.get("residential_state") ?? "").trim();
   const preferredRegionState = String(formData.get("preferred_region_state") ?? "").trim();
   if (displayName.length < 2 || !["student","non_student"].includes(category)) redirect("/app/settings?profile=invalid");
-  if ((category === "student" && (!institution || !NIGERIAN_STATES.has(stateOfAdmission))) ||
-      (category === "non_student" && (!NIGERIAN_STATES.has(residentialState) || !NIGERIAN_STATES.has(preferredRegionState)))) {
-    redirect("/app/settings?profile=region-required");
-  }
+
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
+
+  let institutionId: string | null = null;
+  let institutionName: string | null = null;
+  let stateOfAdmission: string | null = null;
+  if (category === "student") {
+    if (institutionIdInput === "not_listed") {
+      institutionName = manualInstitution;
+      stateOfAdmission = manualStateOfAdmission;
+      if (!institutionName || !NIGERIAN_STATES.has(stateOfAdmission)) redirect("/app/settings?profile=region-required");
+    } else {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuid.test(institutionIdInput)) redirect("/app/settings?profile=institution-required");
+      const { data: institution, error: institutionError } = await supabase
+        .from("tertiary_institutions")
+        .select("id,official_name,state_name,zone_org_id,union_org_id")
+        .eq("id", institutionIdInput)
+        .eq("verification_status", "approved")
+        .maybeSingle();
+      if (institutionError || !institution || !NIGERIAN_STATES.has(institution.state_name)) {
+        redirect("/app/settings?profile=institution-unavailable");
+      }
+      const { data: coverage, error: coverageError } = await supabase
+        .from("org_state_coverage")
+        .select("zone_org_id,union_org_id")
+        .eq("state_name", institution.state_name)
+        .maybeSingle();
+      if (coverageError || !coverage || coverage.zone_org_id !== institution.zone_org_id || coverage.union_org_id !== institution.union_org_id) {
+        redirect("/app/settings?profile=regional-mapping-review");
+      }
+      institutionId = institution.id;
+      institutionName = institution.official_name;
+      stateOfAdmission = institution.state_name;
+    }
+  } else if (!NIGERIAN_STATES.has(residentialState) || !NIGERIAN_STATES.has(preferredRegionState)) {
+    redirect("/app/settings?profile=region-required");
+  }
 
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     display_name: displayName,
     phone: phone || null,
     member_category: category,
-    institution_name: category === "student" ? institution : null,
+    institution_id: category === "student" ? institutionId : null,
+    institution_name: category === "student" ? institutionName : null,
     course_of_study: category === "student" ? course || null : null,
     level_of_study: category === "student" ? level || null : null,
     state_of_origin: stateOfOrigin || null,
