@@ -1,0 +1,237 @@
+/* NAASCONNECT unified workspace system — responsive foundations */
+:root {
+  --naas-forest: #1a4331;
+  --naas-forest-deep: #153827;
+  --naas-gold: #c4a449;
+  --naas-canvas: #f3f5f3;
+  --naas-ink: #1b2420;
+  --naas-muted: #68736d;
+  --naas-border: #e3e9e5;
+  --naas-surface: #fff;
+  --naas-radius: 1rem;
+  --naas-shadow: 0 0.25rem 1rem rgb(21 56 39 / 5%);
+  --naas-sidebar-width: 16rem;
+}
+html { scroll-padding-bottom: 6rem; }
+body { min-width: 320px; }
+img, svg, video, canvas { max-width: 100%; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:where(a,button,input,select,textarea):focus-visible { outline: 3px solid rgb(196 164 73 / 65%); outline-offset: 2px; }
+
+/* Shared member workspace */
+.portal-app-frame {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--naas-canvas);
+  color: var(--naas-ink);
+}
+.naas-member-sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 35;
+  display: flex;
+  flex: 0 0 var(--naas-sidebar-width);
+  flex-direction: column;
+  width: var(--naas-sidebar-width);
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 1.5rem 1rem 1rem;
+  border-right: 1px solid var(--naas-border);
+  background: var(--naas-surface);
+}
+.naas-member-brand { display: block; padding: .25rem .5rem 1.5rem; border-bottom: 1px solid #edf0ed; }
+.naas-member-brand img { display: block; width: min(100%, 10.25rem); height: auto; }
+.naas-nav-caption { margin: 1.35rem .65rem .55rem; color: #8a948e; font-size: .63rem; font-weight: 800; letter-spacing: .14em; }
+.naas-nav-caption-spaced { margin-top: 1.65rem; }
+.naas-member-nav { display: grid; gap: .2rem; }
+.naas-member-nav a, .naas-member-signout button {
+  display: flex; min-height: 2.75rem; align-items: center; gap: .75rem;
+  padding: .65rem .8rem; border: 0; border-radius: .7rem;
+  color: #56635b; background: transparent; text-decoration: none;
+  font-size: .83rem; font-weight: 600; text-align: left;
+  transition: background .16s ease, color .16s ease;
+}
+.naas-member-nav a:hover, .naas-member-signout button:hover { background: #f2f6f3; color: var(--naas-forest); }
+.naas-member-nav a[aria-current="page"] { background: #eaf1ec; color: var(--naas-forest); font-weight: 800; }
+.naas-member-signout { margin-top: auto; padding-top: 1rem; border-top: 1px solid #edf0ed; }
+.naas-member-signout button { width: 100%; cursor: pointer; }
+.portal-main-column { min-width: 0; flex: 1 1 auto; }
+.portal-main-topbar {
+  display: flex; min-height: 4.25rem; align-items: center; justify-content: space-between;
+  gap: 1rem; padding-inline: clamp(1rem, 2.8vw, 2.25rem);
+  border-bottom: 1px solid var(--naas-border); background: #fff;
+  color: #6b756f; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+}
+.portal-main-topbar i { padding-inline: .45rem; color: var(--naas-gold); font-style: normal; }
+.portal-dashboard { width: min(100% - 2rem, 90rem); margin-inline: auto; padding: clamp(1rem, 2.6vw, 2.25rem) 0 3.5rem; min-width: 0; }
+.portal-dashboard > *, .portal-content-card, .directory-card, .admin-panel { min-width: 0; }
+.portal-content-card, .portal-welcome, .portal-inline-alert, .portal-inline-success {
+  border-radius: var(--naas-radius);
+}
+.portal-content-card { border-color: var(--naas-border); box-shadow: var(--naas-shadow); }
+.naas-member-mobile-header { display: none; }
+.naas-member-bottom-nav { display: none; }
+.naas-mobile-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: end; justify-content: center; padding: 1rem; background: rgb(12 24 17 / 45%); }
+.naas-mobile-sheet, .naas-member-drawer {
+  width: min(100%, 38rem); max-height: min(82dvh, 48rem); overflow-y: auto;
+  padding: 1.25rem; border: 1px solid var(--naas-border); border-radius: 1.25rem;
+  background: #fff; box-shadow: 0 1rem 4rem rgb(0 0 0 / 18%);
+}
+.naas-mobile-sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--naas-border); }
+.naas-mobile-sheet-heading span { color: var(--naas-muted); font-size: .65rem; font-weight: 800; letter-spacing: .13em; }
+.naas-mobile-sheet-heading h2 { margin: .2rem 0 0; font-size: 1.15rem; }
+.naas-mobile-sheet-heading button { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border: 1px solid var(--naas-border); border-radius: .75rem; background: #fff; color: var(--naas-ink); }
+.naas-mobile-destination-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; padding-block: 1rem; }
+.naas-mobile-destination-grid a, .naas-member-drawer > a {
+  display: flex; min-width: 0; min-height: 3.25rem; align-items: center; gap: .65rem;
+  padding: .75rem; border: 1px solid #edf0ed; border-radius: .8rem;
+  color: #425047; text-decoration: none; font-size: .78rem; font-weight: 650;
+}
+.naas-mobile-destination-grid a[aria-current="page"], .naas-member-drawer > a[aria-current="page"] { border-color: #d6e4da; background: #edf4ef; color: var(--naas-forest); }
+.naas-mobile-sheet form button, .naas-member-drawer form button {
+  display: flex; width: 100%; min-height: 2.9rem; align-items: center; gap: .65rem;
+  padding: .75rem; border: 0; border-top: 1px solid var(--naas-border);
+  background: #fff; color: #7a4545; font-weight: 700; text-align: left;
+}
+.naas-member-drawer-overlay { align-items: stretch; justify-content: end; padding: 0; }
+.naas-member-drawer { width: min(88vw, 24rem); max-height: 100dvh; height: 100dvh; border-radius: 1.1rem 0 0 1.1rem; }
+.naas-member-drawer .naas-mobile-sheet-heading { margin-bottom: .8rem; }
+.naas-member-drawer > a { margin-bottom: .4rem; }
+
+/* Shared administration workspace */
+.naas-admin-shell { min-height: 100vh; background: var(--naas-canvas); color: var(--naas-ink); }
+.naas-admin-sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 70; display: flex;
+  width: var(--naas-sidebar-width); flex-direction: column; overflow-y: auto;
+  padding: 1.35rem 1rem 1rem; background: var(--naas-forest-deep); color: #fff;
+}
+.naas-admin-brand { display: flex; flex-direction: column; gap: .2rem; padding: .35rem .55rem 1.35rem; border-bottom: 1px solid rgb(255 255 255 / 12%); color: #fff; text-decoration: none; }
+.naas-admin-brand span { font-size: 1.05rem; font-weight: 900; letter-spacing: .04em; }
+.naas-admin-brand small { color: #d5c27e; font-size: .58rem; font-weight: 800; letter-spacing: .17em; }
+.naas-admin-context { display: grid; gap: .28rem; margin: 1rem 0 .85rem; padding: .8rem; border: 1px solid rgb(255 255 255 / 12%); border-radius: .8rem; background: rgb(255 255 255 / 5%); }
+.naas-admin-context span, .naas-admin-nav-label { color: #b5c4ba; font-size: .59rem; font-weight: 800; letter-spacing: .14em; }
+.naas-admin-context b { font-size: .86rem; }
+.naas-admin-context small { overflow-wrap: anywhere; color: #c2d0c7; font-size: .68rem; }
+.naas-admin-sidebar nav { display: grid; gap: .2rem; }
+.naas-admin-nav-label { margin: .6rem .6rem .35rem; }
+.naas-admin-nav-label-spaced { margin-top: 1.2rem; }
+.naas-admin-sidebar nav a, .naas-admin-member-link, .naas-admin-signout button {
+  display: flex; min-height: 2.65rem; align-items: center; gap: .7rem;
+  padding: .65rem .7rem; border: 0; border-radius: .65rem;
+  background: transparent; color: #dce7df; text-decoration: none;
+  font-size: .76rem; font-weight: 600; text-align: left;
+}
+.naas-admin-sidebar nav a:hover, .naas-admin-member-link:hover, .naas-admin-signout button:hover { background: rgb(255 255 255 / 9%); color: #fff; }
+.naas-admin-sidebar nav a[aria-current="page"] { background: #2b4d3c; color: #f1d77d; font-weight: 800; }
+.naas-admin-member-link { margin-top: auto; border-top: 1px solid rgb(255 255 255 / 12%); border-radius: 0; padding-top: 1rem; }
+.naas-admin-signout { margin-top: .2rem; }
+.naas-admin-signout button { width: 100%; cursor: pointer; }
+.naas-admin-content { min-width: 0; margin-left: var(--naas-sidebar-width); }
+.naas-admin-mobile-header, .naas-admin-bottom-nav, .naas-admin-overlay { display: none; }
+
+/* Remove duplicated legacy admin navigation; the shared shell owns navigation. */
+.naas-admin-shell .admin-portal-switcher, .naas-admin-shell .admin-mobile-tabs { display: none !important; }
+.naas-admin-shell .admin-leadership-page > .member-topbar,
+.naas-admin-shell .admin-route-main > .member-topbar { display: none !important; }
+.naas-admin-shell .admin-redesign .member-main { width: 100%; max-width: none; margin: 0; padding: clamp(1rem, 2.5vw, 2.25rem); }
+.naas-admin-shell .admin-leadership-main { width: min(100% - 2rem, 92rem); max-width: none; margin-inline: auto; padding: clamp(1rem, 2.5vw, 2.25rem) 0 3.5rem; }
+.naas-admin-shell .admin-return-link { position: static; display: inline-flex; margin-bottom: 1rem; }
+.naas-admin-shell .admin-page-heading, .naas-admin-shell .directory-header { min-width: 0; }
+.naas-admin-shell .admin-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.naas-admin-shell table { width: 100%; }
+.naas-admin-shell input, .naas-admin-shell select, .naas-admin-shell textarea { max-width: 100%; }
+.naas-admin-shell .admin-metrics { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+.naas-admin-shell .admin-executive-columns { grid-template-columns: repeat(auto-fit,minmax(min(100%,22rem),1fr)); }
+
+/* Fluid grids and content sizing */
+.portal-metric-grid, .portal-quick-grid, .directory-card-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr));
+}
+.portal-dashboard, .admin-leadership-main, .admin-redesign-main { overflow-wrap: anywhere; }
+.portal-main-column, .naas-admin-content, .admin-workspace, .admin-panel { min-width: 0; }
+@media (max-width: 60rem) {
+  :root { --naas-sidebar-width: 14rem; }
+}
+@media (max-width: 48rem) {
+  .portal-app-frame { display: block; padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .naas-member-sidebar { display: none; }
+  .naas-member-mobile-header {
+    position: sticky; inset-block-start: 0; z-index: 55;
+    display: flex; min-height: 3.7rem; align-items: center; justify-content: space-between;
+    gap: .75rem; padding: .45rem 1rem; border-bottom: 1px solid var(--naas-border); background: #fff;
+  }
+  .naas-member-mobile-header a { display: flex; align-items: center; }
+  .naas-member-mobile-header img { width: 8.25rem; height: auto; }
+  .naas-member-mobile-header > span { margin-left: auto; color: var(--naas-muted); font-size: .57rem; font-weight: 800; letter-spacing: .12em; }
+  .naas-member-mobile-header button, .naas-admin-mobile-header button {
+    display: grid; width: 2.65rem; height: 2.65rem; flex: 0 0 2.65rem; place-items: center;
+    border: 1px solid var(--naas-border); border-radius: .75rem; background: #fff; color: var(--naas-forest);
+  }
+  .portal-main-topbar { min-height: 3.1rem; padding-inline: 1rem; font-size: .62rem; }
+  .portal-main-topbar > :last-child { display: none; }
+  .portal-dashboard { width: min(100% - 1.5rem, 90rem); padding-top: 1.1rem; padding-bottom: 2rem; }
+  .naas-member-bottom-nav {
+    position: fixed; inset: auto 0 0; z-index: 80;
+    display: flex; min-height: 4.15rem; align-items: stretch; justify-content: space-around; gap: .2rem;
+    padding: .35rem .35rem calc(.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--naas-border); background: rgb(255 255 255 / 97%);
+    box-shadow: 0 -.3rem 1rem rgb(15 23 42 / 6%); backdrop-filter: blur(12px);
+  }
+  .naas-member-bottom-nav a, .naas-member-bottom-nav button {
+    display: flex; min-width: 0; min-height: 3.2rem; flex: 1; flex-direction: column;
+    align-items: center; justify-content: center; gap: .22rem;
+    border: 0; background: transparent; color: #77827b; text-decoration: none;
+    font-size: .62rem; font-weight: 650;
+  }
+  .naas-member-bottom-nav [aria-current="page"] { color: var(--naas-forest); }
+  .naas-member-bottom-nav .naas-member-create {
+    width: 2.9rem; max-width: 2.9rem; height: 2.9rem; min-height: 2.9rem; flex: 0 0 2.9rem;
+    align-self: center; margin-top: -.8rem; border-radius: 50%; background: var(--naas-forest); color: #fff;
+    box-shadow: 0 .25rem .8rem rgb(26 67 49 / 24%);
+  }
+  .naas-admin-content { margin: 0; padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)); }
+  .naas-admin-sidebar { display: none; }
+  .naas-admin-mobile-header {
+    position: sticky; inset-block-start: 0; z-index: 75;
+    display: flex; min-height: 3.7rem; align-items: center; justify-content: space-between;
+    padding: .45rem 1rem; border-bottom: 1px solid var(--naas-border); background: #fff;
+  }
+  .naas-admin-mobile-header a { display: flex; flex-direction: column; gap: .12rem; color: var(--naas-forest); text-decoration: none; font-weight: 900; letter-spacing: .04em; }
+  .naas-admin-mobile-header small { color: #8a7440; font-size: .55rem; letter-spacing: .14em; }
+  .naas-admin-bottom-nav {
+    position: fixed; inset: auto 0 0; z-index: 90;
+    display: flex; min-height: 4.2rem; align-items: stretch; justify-content: space-around; gap: .15rem;
+    padding: .35rem .35rem calc(.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--naas-border); background: rgb(255 255 255 / 97%);
+    box-shadow: 0 -.3rem 1rem rgb(15 23 42 / 6%); backdrop-filter: blur(12px);
+  }
+  .naas-admin-bottom-nav a, .naas-admin-bottom-nav button {
+    display: flex; min-width: 0; min-height: 3.2rem; flex: 1; flex-direction: column;
+    align-items: center; justify-content: center; gap: .22rem;
+    border: 0; background: transparent; color: #77827b; text-decoration: none; font-size: .62rem; font-weight: 650;
+  }
+  .naas-admin-bottom-nav [aria-current="page"] { color: var(--naas-forest); }
+  .naas-admin-overlay { position: fixed; inset: 0; z-index: 120; display: flex; align-items: end; justify-content: center; padding: 1rem; background: rgb(12 24 17 / 45%); }
+  .naas-admin-more-sheet { width: min(100%, 38rem); max-height: min(82dvh,48rem); overflow-y: auto; padding: 1.25rem; border: 1px solid var(--naas-border); border-radius: 1.25rem; background: #fff; box-shadow: 0 1rem 4rem rgb(0 0 0 / 18%); }
+  .naas-admin-sheet-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--naas-border); }
+  .naas-admin-sheet-heading span { color: var(--naas-muted); font-size: .65rem; font-weight: 800; letter-spacing: .13em; }
+  .naas-admin-sheet-heading h2 { margin: .2rem 0 0; font-size: 1.15rem; }
+  .naas-admin-sheet-heading button { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border: 1px solid var(--naas-border); border-radius: .75rem; background: #fff; }
+  .naas-admin-more-sheet > a { display: flex; min-height: 3rem; align-items: center; gap: .7rem; padding: .7rem .2rem; border-bottom: 1px solid #edf0ed; color: #425047; text-decoration: none; font-size: .82rem; font-weight: 650; }
+  .naas-admin-more-sheet > a span { flex: 1; }
+  .naas-admin-more-sheet > a[aria-current="page"] { color: var(--naas-forest); }
+  .naas-admin-more-sheet form button { display: flex; width: 100%; min-height: 3rem; align-items: center; gap: .65rem; border: 0; background: #fff; color: #7a4545; font-weight: 700; text-align: left; }
+  .naas-admin-shell .admin-redesign .member-main { padding: 1rem .85rem 1.5rem; }
+  .naas-admin-shell .admin-leadership-main { width: min(100% - 1.5rem, 92rem); padding: 1rem 0 1.5rem; }
+  .naas-admin-shell .admin-page-heading h1, .naas-admin-shell .admin-page-heading h2, .naas-admin-shell .directory-header h1 { font-size: clamp(1.35rem, 5vw, 1.8rem); }
+  .naas-admin-shell .admin-panel, .naas-admin-shell .portal-content-card { padding: clamp(.85rem, 3vw, 1.2rem); }
+  .naas-admin-shell .admin-metrics { grid-template-columns: repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); }
+  .naas-admin-shell .admin-table { min-width: 42rem; }
+}
+@media (max-width: 23rem) {
+  .naas-mobile-destination-grid { grid-template-columns: 1fr; }
+  .naas-member-mobile-header img { width: 7.25rem; }
+  .naas-member-bottom-nav a, .naas-member-bottom-nav button, .naas-admin-bottom-nav a, .naas-admin-bottom-nav button { font-size: .56rem; }
+}
