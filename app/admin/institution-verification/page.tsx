@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { assignInstitutionVerificationState, reviewInstitutionVerification } from "../actions";
@@ -13,7 +14,7 @@ type QueueItem = {
   zone_org_id: string | null; union_org_id: string | null; status: string;
   zonal_decision: string | null; zonal_notes: string | null; union_decision: string | null;
   union_notes: string | null; national_decision: string | null; national_notes: string | null;
-  created_at: string;
+  created_at: string; submitted_by: string | null;
 };
 type Assignment = { org_id: string; role: string; org_units: { name: string; org_type: string } | { name: string; org_type: string }[] | null };
 type Org = { id: string; name: string; org_type: string };
@@ -77,8 +78,10 @@ export default async function InstitutionVerificationPage({ searchParams }: {
   // all, Union sees its Zones, and Zone sees only its own Zone.
   const { data: rows, error } = await supabase.from("institution_verification_queue")
     .select("*").order("state_name").order("official_name");
-  const items = (rows ?? []) as QueueItem[];
-  const orgIds = [...new Set(items.flatMap(i => [i.zone_org_id, i.union_org_id]).filter((v): v is string => Boolean(v)))];
+  const allItems = (rows ?? []) as QueueItem[];
+  const items = allItems.filter(item => item.source !== "member_registration");
+  const memberSubmissions = allItems.filter(item => item.source === "member_registration");
+  const orgIds = [...new Set(allItems.flatMap(i => [i.zone_org_id, i.union_org_id]).filter((v): v is string => Boolean(v)))];
   const { data: orgRows } = orgIds.length
     ? await supabase.from("org_units").select("id,name,org_type").in("id", orgIds)
     : { data: [] as Org[] };
@@ -99,7 +102,7 @@ export default async function InstitutionVerificationPage({ searchParams }: {
     : { data: [] as { state_name: string }[] };
   const mappedStates = (coverageRows ?? []).map(row => row.state_name);
   return <main className="member-app admin-leadership-page">
-    <header className="member-topbar"><Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Institution verification</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/app">Member space</Link></div></header>
+    <header className="member-topbar"><Link href="/admin" className="member-brand admin-member-brand"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={190} height={54} priority style={{width:"auto",height:34}}/><b>Institution verification</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/app">Member space</Link></div></header>
     <div className="admin-leadership-main">
       <Link href="/admin" className="admin-return-link">← Return to administration</Link>
       <nav className="admin-portal-switcher"><Link href="/admin">Membership review</Link><Link href="/admin/structure">National structure</Link><Link href="/admin/institution-verification">Institution verification</Link></nav>
@@ -130,6 +133,19 @@ export default async function InstitutionVerificationPage({ searchParams }: {
              </div>)}
            </div>
          </article>)}</div>}
+      </section>
+      <section className="portal-content-card">
+        <div className="portal-card-heading"><span>MEMBER-SUBMITTED REQUESTS · SEPARATE QUEUE</span><h2>Institutions submitted by members <small>{memberSubmissions.length}</small></h2><p>These new requests are kept separate from the 98 imported source records above. Each follows the same Zone → Union → National verification chain.</p></div>
+        {error ? <p className="portal-inline-alert" role="alert">Member-submitted requests could not be loaded.</p> :
+         memberSubmissions.length===0 ? <p className="portal-empty-inline">No member-submitted institution requests are awaiting review in your scope.</p> :
+         <div className="admin-executive-list">{memberSubmissions.map(item => {
+           const zone = item.zone_org_id ? orgMap.get(item.zone_org_id)?.name ?? "Assigned Zone" : "Regional assignment needed";
+           const union = item.union_org_id ? orgMap.get(item.union_org_id)?.name ?? "Assigned Union" : "Union not assigned";
+           return <article className="institution-verification-group" key={item.id}>
+             <div><b>{item.official_name}</b><small>{item.source_institution_code} · {item.institution_category} · {item.ownership}</small><small>{item.state_name} · {item.city_town ?? "Town not supplied"} · {zone} · {union}</small><p>{item.reason_for_review}</p></div>
+             <div><span className="status-tag">{readable(item.status)}</span><ReviewControls item={item} roles={roles}/></div>
+           </article>;
+         })}</div>}
       </section>
       <footer className="portal-page-footer"><span>Institution verification · three-tier review</span><span>Zone investigates · Union endorses · National decides</span></footer>
     </div>
