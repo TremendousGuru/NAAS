@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -130,7 +131,7 @@ export default async function OrganizationManagement({
   return (
     <main className="member-app admin-leadership-page">
       <header className="member-topbar">
-        <Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Organization management</b></Link>
+        <Link href="/admin" className="member-brand"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={190} height={54} priority style={{width:"auto",height:34}}/><b>Organization management</b></Link>
         <div className="member-top-actions"><span>{user.email}</span><Link href="/app">Member space</Link></div>
       </header>
       <div className="admin-leadership-main">
