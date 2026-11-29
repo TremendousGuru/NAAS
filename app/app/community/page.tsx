@@ -202,7 +202,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           })}</div>}
         </section>}
 
-        {activeMembership && <section className="portal-content-card community-composer-card">
+        {profileCompleted && <section className="portal-content-card community-composer-card">
           <div className="portal-card-heading"><span>COMMUNITY FEED</span><h2>Create a post</h2><p>Members can publish community posts. Active administrators can also publish announcements for their assigned organization.</p></div>
           <form action={publishCommunityPost} className="member-status-composer">
             <label>Publish as
