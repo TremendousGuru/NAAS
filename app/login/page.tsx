@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signIn, signUp, requestPasswordReset, resendConfirmation } from "@/app/auth/actions";
 import RegistrationFields from "./RegistrationFields";
+import { createClient } from "@/lib/supabase/server";
 
 type Portal = "member" | "national" | "union" | "zone" | "institution";
 const zoneOptions = [
@@ -40,6 +41,16 @@ export default async function LoginPage({ searchParams }: Props) {
  const portal=(params.portal&&params.portal in portalConfig?params.portal:"member") as Portal;
  const config=portalConfig[portal];
  const mode=params.mode??"login";
+ let institutions: {id:string;institution_code:string;official_name:string;common_name:string|null;institution_category:string;state_name:string;city_town:string|null}[] = [];
+ let institutionDirectoryError = false;
+ if(mode==="signup" && config.signup) {
+  const supabase=await createClient();
+  const {data,error}=await supabase.from("tertiary_institutions")
+   .select("id,institution_code,official_name,common_name,institution_category,state_name,city_town")
+   .eq("verification_status","approved").order("state_name").order("official_name");
+  institutions=(data??[]) as typeof institutions;
+  institutionDirectoryError=Boolean(error) || institutions.length===0;
+ }
  if(mode==="signup"&&!config.signup) redirect("/login?portal="+portal+"&error=Administrator%20accounts%20are%20created%20through%20verified%20appointments.%20Contact%20your%20appointing%20authority.");
  return <main className={"auth-shell auth-portal-"+portal} data-portal={portal}>
   <section className="auth-brand-panel">
@@ -53,7 +64,7 @@ export default async function LoginPage({ searchParams }: Props) {
    {params.error&&<div className="auth-alert error" role="alert">{params.error}</div>}
    {params.message&&<div className="auth-alert success" role="status">{params.message}</div>}
    {mode==="reset"?<form action={requestPasswordReset} className="auth-form"><input type="hidden" name="portal" value={portal}/><label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@example.com"/></label><button type="submit">Send reset link</button></form>:
-    mode==="signup"?<form action={signUp} className="auth-form"><label>Full name<input name="display_name" required autoComplete="name" placeholder="Your full name"/></label><label>Phone number<input name="phone" type="tel" required autoComplete="tel" placeholder="+234 800 000 0000"/></label><label>Email address<input name="email" type="email" required autoComplete="email" placeholder="you@example.com"/></label><RegistrationFields/><label>Password<input name="password" type="password" minLength={10} required autoComplete="new-password" placeholder="At least 10 characters"/></label><button type="submit">Create member account</button></form>:
+    mode==="signup"?<form action={signUp} className="auth-form"><label>Full name<input name="display_name" required autoComplete="name" placeholder="Your full name"/></label><label>Phone number<input name="phone" type="tel" required autoComplete="tel" placeholder="+234 800 000 0000"/></label><label>Email address<input name="email" type="email" required autoComplete="email" placeholder="you@example.com"/></label>{institutionDirectoryError&&<div className="auth-alert error" role="alert">The approved institution directory could not be loaded. Student registration is temporarily unavailable; please try again shortly.</div>}<RegistrationFields institutions={institutions}/><label>Password<input name="password" type="password" minLength={10} required autoComplete="new-password" placeholder="At least 10 characters"/></label><button type="submit">Create member account</button></form>:
     <form action={signIn} className="auth-form"><input type="hidden" name="portal" value={portal}/>{portal==="zone"&&<label>Select your Zone<select name="org_slug" required defaultValue=""><option value="" disabled>Choose your assigned Zone</option>{zoneOptions.map(zone=><option key={zone.slug} value={zone.slug}>{zone.name}</option>)}</select></label>}<label>Email address<input name="email" type="email" required autoComplete="username" placeholder="Enter your assigned account email"/></label><label>Password<input name="password" type="password" required autoComplete="current-password" placeholder="Enter your password"/></label><div className="auth-inline"><Link href={"/login?portal="+portal+"&mode=reset"}>Forgot password?</Link></div><button type="submit">Enter {portal==="member"?"member":"administrator"} workspace</button></form>}
    {portal==="member"?<div className="auth-switch">{mode==="login"?<>New to NAASCONNECT? <Link href="/login?portal=member&mode=signup">Create a member account</Link></>:<>Already registered? <Link href="/login?portal=member">Sign in</Link></>}</div>:<div className="auth-admin-invite-note"><b>Administrator account access is invitation-only.</b><p>You cannot create a National, Union, Zone or Institution administrator account from this page. The authorized appointing authority must approve your appointment and send your invitation first.</p><Link href="/portals">View all portal entry points</Link></div>}
    {mode==="login"&&<form action={resendConfirmation} className="auth-resend-form"><label>Didn’t receive your verification email?<input name="email" type="email" required placeholder="Enter your registration email"/></label><button type="submit">Resend confirmation email</button></form>}
