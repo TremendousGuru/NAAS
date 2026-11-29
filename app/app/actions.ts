@@ -49,11 +49,9 @@ export async function updateMemberProfile(formData: FormData) {
   const phone = String(formData.get("phone") ?? "").trim().slice(0, 32);
   const category = String(formData.get("member_category") ?? "").trim();
   const institutionIdInput = String(formData.get("institution_id") ?? "").trim();
-  const manualInstitution = String(formData.get("institution_name") ?? "").trim().slice(0, 180);
   const course = String(formData.get("course_of_study") ?? "").trim().slice(0, 120);
   const level = String(formData.get("level_of_study") ?? "").trim().slice(0, 80);
   const stateOfOrigin = String(formData.get("state_of_origin") ?? "").trim();
-  const manualStateOfAdmission = String(formData.get("state_of_admission") ?? "").trim();
   const residentialState = String(formData.get("residential_state") ?? "").trim();
   const preferredRegionState = String(formData.get("preferred_region_state") ?? "").trim();
   if (displayName.length < 2 || !["student","non_student"].includes(category)) redirect("/app/settings?profile=invalid");
@@ -62,43 +60,23 @@ export async function updateMemberProfile(formData: FormData) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
-  let institutionId: string | null = null;
-  let institutionName: string | null = null;
-  let stateOfAdmission: string | null = null;
-  let assignedZoneId: string | null = null;
-  let assignedUnionId: string | null = null;
-  let regionalAssignmentStatus: "classified" | "needs_review" = "needs_review";
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (category === "student") {
-    if (institutionIdInput === "not_listed") {
-      institutionName = manualInstitution;
-      stateOfAdmission = manualStateOfAdmission;
-      if (!institutionName || !NIGERIAN_STATES.has(stateOfAdmission)) redirect("/app/settings?profile=region-required");
-    } else {
-      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      if (!uuid.test(institutionIdInput)) redirect("/app/settings?profile=institution-required");
-      const { data: institution, error: institutionError } = await supabase
-        .from("tertiary_institutions")
-        .select("id,official_name,state_name,zone_org_id,union_org_id")
-        .eq("id", institutionIdInput)
-        .eq("verification_status", "approved")
-        .maybeSingle();
-      if (institutionError || !institution || !NIGERIAN_STATES.has(institution.state_name)) {
-        redirect("/app/settings?profile=institution-unavailable");
-      }
-      const { data: coverage, error: coverageError } = await supabase
-        .from("org_state_coverage")
-        .select("zone_org_id,union_org_id")
-        .eq("state_name", institution.state_name)
-        .maybeSingle();
-      if (coverageError || !coverage || coverage.zone_org_id !== institution.zone_org_id || coverage.union_org_id !== institution.union_org_id) {
-        redirect("/app/settings?profile=regional-mapping-review");
-      }
-      institutionId = institution.id;
-      institutionName = institution.official_name;
-      stateOfAdmission = institution.state_name;
-      assignedZoneId = institution.zone_org_id;
-      assignedUnionId = institution.union_org_id;
-      regionalAssignmentStatus = "classified";
+    if (!uuid.test(institutionIdInput)) redirect("/app/settings?profile=institution-required");
+    const { data: institution, error: institutionError } = await supabase
+      .from("tertiary_institutions")
+      .select("id,official_name,state_name,zone_org_id,union_org_id")
+      .eq("id", institutionIdInput)
+      .eq("verification_status", "approved")
+      .maybeSingle();
+    if (institutionError || !institution) redirect("/app/settings?profile=institution-unavailable");
+    const { data: coverage, error: coverageError } = await supabase
+      .from("org_state_coverage")
+      .select("zone_org_id,union_org_id")
+      .eq("state_name", institution.state_name)
+      .maybeSingle();
+    if (coverageError || !coverage || coverage.zone_org_id !== institution.zone_org_id || coverage.union_org_id !== institution.union_org_id) {
+      redirect("/app/settings?profile=regional-mapping-review");
     }
   } else {
     if (!NIGERIAN_STATES.has(residentialState) || !NIGERIAN_STATES.has(preferredRegionState)) {
@@ -112,9 +90,6 @@ export async function updateMemberProfile(formData: FormData) {
     if (coverageError || !coverage?.zone_org_id || !coverage?.union_org_id) {
       redirect("/app/settings?profile=regional-mapping-review");
     }
-    assignedZoneId = coverage.zone_org_id;
-    assignedUnionId = coverage.union_org_id;
-    regionalAssignmentStatus = "classified";
   }
 
   const { error } = await supabase.from("profiles").upsert({
@@ -122,18 +97,12 @@ export async function updateMemberProfile(formData: FormData) {
     display_name: displayName,
     phone: phone || null,
     member_category: category,
-    institution_id: category === "student" ? institutionId : null,
-    institution_name: category === "student" ? institutionName : null,
+    institution_id: category === "student" ? institutionIdInput : null,
     course_of_study: category === "student" ? course || null : null,
     level_of_study: category === "student" ? level || null : null,
     state_of_origin: stateOfOrigin || null,
-    state_of_admission: category === "student" ? stateOfAdmission : null,
     residential_state: category === "non_student" ? residentialState : null,
     preferred_region_state: category === "non_student" ? preferredRegionState : null,
-    assigned_zone_id: assignedZoneId,
-    assigned_union_id: assignedUnionId,
-    regional_assignment_status: regionalAssignmentStatus,
-    profile_completed: true,
   }, { onConflict: "id" });
   if (error) {
     if (/column .* does not exist|schema cache/i.test(error.message)) redirect("/app/settings?profile=backend-not-ready");
@@ -143,7 +112,6 @@ export async function updateMemberProfile(formData: FormData) {
   revalidatePath("/app/settings");
   redirect("/app/settings?profile=saved");
 }
-
 
 export async function requestMembershipTransfer(formData: FormData) {
   const sourceMembershipId = String(formData.get("source_membership_id") ?? "").trim();
