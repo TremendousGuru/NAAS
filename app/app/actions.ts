@@ -12,9 +12,9 @@ export async function publishTextStatus(formData: FormData) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
-  const { data: membership, error: membershipError } = await supabase
-    .from("org_memberships").select("id").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
-  if (membershipError || !membership) redirect("/app?status=membership-required#statuses");
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles").select("profile_completed").eq("id", user.id).maybeSingle();
+  if (profileError || !profile?.profile_completed) redirect("/app?status=profile-required#statuses");
   const { error } = await supabase.from("community_statuses").insert({
     author_user_id: user.id, author_org_id: null, content,
   });
@@ -189,8 +189,8 @@ export async function publishCommunityStatus(formData: FormData) {
     const { error } = await supabase.from("community_statuses").insert({ author_user_id: user.id, author_org_id: orgId, content, media_url: mediaUrl });
     if (error) redirect("/app/community?status=not-published");
   } else {
-    const { data: membership, error: membershipError } = await supabase.from("org_memberships").select("id").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
-    if (membershipError || !membership) redirect("/app/community?status=membership-required");
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("profile_completed").eq("id", user.id).maybeSingle();
+    if (profileError || !profile?.profile_completed) redirect("/app/community?status=profile-required");
     const { error } = await supabase.from("community_statuses").insert({ author_user_id: user.id, author_org_id: null, content, media_url: mediaUrl });
     if (error) redirect("/app/community?status=not-published");
   }
@@ -233,9 +233,9 @@ export async function publishCommunityPost(formData: FormData) {
       .maybeSingle();
     if (assignmentError || !assignment) redirect("/app/community?feed=not-authorized");
   } else {
-    const { data: membership, error: membershipError } = await supabase.from("org_memberships")
-      .select("id").eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
-    if (membershipError || !membership) redirect("/app/community?feed=membership-required");
+    const { data: profile, error: profileError } = await supabase.from("profiles")
+      .select("profile_completed").eq("id", user.id).maybeSingle();
+    if (profileError || !profile?.profile_completed) redirect("/app/community?feed=profile-required");
   }
 
   let mediaPath: string | null = null;
