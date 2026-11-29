@@ -56,7 +56,7 @@ export default async function NationalStructurePage({searchParams}:{searchParams
    </div>
    <div className="admin-metrics"><article><div className="metric-top"><span>Student profiles</span></div><strong>{totalStudents}</strong><small>Classified using institution state</small></article></div>
    {unions.map(union=>{const children=zones.filter(z=>z.parent_id===union.id);return <section className="portal-content-card" key={union.id}>
-    <div className="portal-card-heading"><span>UNION CONFERENCE · {children.length} ZONES</span><h2>{union.name}</h2><p>Parent: {root.org_type==="national"?root.name:"National hierarchy"} · {union.status}</p></div>
+    <div className="portal-card-heading"><span>UNION CONFERENCE · {children.length} ZONES · {children.reduce((sum,zone)=>sum+Number(zone.institution_count??0),0)} INSTITUTIONS</span><h2>{union.name}</h2><p>Parent: {root.org_type==="national"?root.name:"National hierarchy"} · {union.status}</p></div>
     {children.length===0?<p className="portal-empty-inline">No Zone records are attached to this Union in the current scope.</p>:<div className="admin-executive-list">{children.map(zone=><article key={zone.id}><div><b>{zone.name}</b><small>States covered: {(statesByZone.get(zone.id)??[]).join(", ")||"Not configured"}</small><small>{Number(zone.member_count??0)} classified profiles · {Number(zone.student_count??0)} students · {Number(zone.institution_count??0)} institutions</small><small><Link href={"/admin/structure?org="+zone.id}>Open Zone workspace data →</Link></small></div><span className="status-tag">{zone.status}</span></article>)}</div>}
    </section>})}
    <section className="portal-content-card">
