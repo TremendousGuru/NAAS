@@ -119,7 +119,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           <p>Share updates, follow organization announcements and stay connected with the wider NAAS community.</p>
         </header>
 
-        {params.feed && <p className="portal-inline-success" role="status">{({
+        {params.feed && <p className={params.feed==="published"?"portal-inline-success":"portal-inline-alert"} role="status">{({
           published:"Your post has been published.",empty:"Write a message before publishing.",
           "title-required":"Organization announcements need a title of at least three characters.",
           "not-authorized":"You do not have an active administrator assignment for that organization.",
@@ -137,7 +137,17 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           invalid:"Check the report, decision and moderation note.",
           failed:"The platform moderation action could not be completed. Confirm your National administrator access and try again."
         } as Record<string,string>)[params.global_moderation] ?? "Platform moderation update."}</p>}
-        {params.status && <p className="portal-inline-success" role="status">{params.status === "published" ? "Your status has been published." : params.status === "deleted" ? "Your status has been deleted." : "Status update: " + params.status.replaceAll("-"," ")}</p>}
+        {params.status && <p className={["published","deleted"].includes(params.status)?"portal-inline-success":"portal-inline-alert"} role="status">{({
+          published:"Your story has been published.",deleted:"Your story has been deleted.",empty:"Write a short update before publishing.",
+          "profile-required":"Complete your member profile before sharing a personal story.",
+          "media-too-large":"Choose a photo or video smaller than 10 MB.",
+          "media-invalid":"Choose a supported image or video file.",
+          "choose-one-media":"Upload a file or add a media link, not both.",
+          "invalid-media":"Use a secure HTTPS media link.",
+          "media-upload-failed":"The media upload failed. Please try again.",
+          "not-published":"Your story could not be published. Check your access and try again.",
+          "delete-failed":"The story could not be deleted. Refresh and try again."
+        } as Record<string,string>)[params.status]??("Story update: "+params.status.replaceAll("-"," "))}</p>}
 
         {isNationalAdmin && <section className="portal-content-card">
           <div className="portal-card-heading"><span>NATIONAL ADMINISTRATION</span><h2>Platform-wide member-post moderation <small>{globalModerationReports.length}</small></h2><p>National administrators can review reports on personal member posts across the platform. This queue is separate from organization-scoped announcement moderation.</p></div>
