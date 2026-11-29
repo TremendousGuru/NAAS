@@ -14,22 +14,24 @@ const formatDate=(value:string)=>new Date(value).toLocaleString("en-NG",{weekday
 const readable=(value:string)=>value.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 
 export default async function PublicEventsPage(){
-  const supabase=await createClient();
-  const {data:rows,error}=await supabase.from("community_events")
+  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL??"";
+  const supabaseConfigured=supabaseUrl.startsWith("https://")&&!/example\.supabase\.co|placeholder/i.test(supabaseUrl);
+  const supabase=supabaseConfigured?await createClient():null;
+  const {data:rows,error}=supabase?await supabase.from("community_events")
     .select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path")
     .eq("status","published").is("audience_org_id",null)
-    .gte("ends_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(24);
-  const {data:pastRows}=await supabase.from("community_events")
+    .gte("ends_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(24):{data:[],error:null};
+  const {data:pastRows}=supabase?await supabase.from("community_events")
     .select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path")
     .eq("status","published").is("audience_org_id",null)
-    .lt("ends_at",new Date().toISOString()).order("starts_at",{ascending:false}).limit(12);
+    .lt("ends_at",new Date().toISOString()).order("starts_at",{ascending:false}).limit(12):{data:[]};
   const events=await Promise.all(((rows??[]) as PublicEvent[]).map(async event=>{
-    if(!event.cover_media_path) return {...event,cover_url:null as string|null};
+    if(!event.cover_media_path||!supabase) return {...event,cover_url:null as string|null};
     const {data}=await supabase.storage.from("community-media").createSignedUrl(event.cover_media_path,3600);
     return {...event,cover_url:data?.signedUrl??null};
   }));
   const pastEvents=await Promise.all(((pastRows??[]) as PublicEvent[]).map(async event=>{
-    if(!event.cover_media_path)return {...event,cover_url:null as string|null};
+    if(!event.cover_media_path||!supabase)return {...event,cover_url:null as string|null};
     const {data}=await supabase.storage.from("community-media").createSignedUrl(event.cover_media_path,3600);
     return {...event,cover_url:data?.signedUrl??null};
   }));
