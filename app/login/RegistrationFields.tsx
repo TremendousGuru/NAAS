@@ -2,24 +2,42 @@
 
 import { useState } from "react";
 
-const states = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT Abuja","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
+const states = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
 
-export default function RegistrationFields() {
+type InstitutionOption = {
+ id: string;
+ institution_code: string;
+ official_name: string;
+ common_name: string | null;
+ institution_category: string;
+ state_name: string;
+ city_town: string | null;
+};
+
+export default function RegistrationFields({ institutions }: { institutions: InstitutionOption[] }) {
  const [category,setCategory]=useState("student");
+ const [institutionId,setInstitutionId]=useState("");
+ const selected=institutionId ? institutions.find(item=>item.id===institutionId) ?? null : null;
+ const institutionsByState=new Map(states.map(state=>[state,institutions.filter(item=>item.state_name===state)]));
  return <>
   <label>Membership category
-   <select name="member_category" value={category} onChange={e=>setCategory(e.target.value)} required>
+   <select name="member_category" value={category} onChange={e=>{setCategory(e.target.value);setInstitutionId("");}} required>
     <option value="student">Student / ASF member</option>
     <option value="non_student">Non-student / participating member</option>
    </select>
   </label>
   {category==="student" ? <>
-   <label>State where you are studying
-    <select name="state" required defaultValue=""><option value="" disabled>Select your state</option>{states.map(s=><option key={s}>{s}</option>)}</select>
+   <label>Approved institution / campus
+    <select name="institution_id" required value={institutionId} onChange={e=>setInstitutionId(e.target.value)}>
+     <option value="">Select your institution</option>
+     {states.map(state=>{const items=institutionsByState.get(state)??[];return items.length>0?<optgroup key={state} label={state==="FCT"?"FCT (Abuja)":state}>{items.map(item=><option key={item.id} value={item.id}>{item.official_name}{item.city_town?" — "+item.city_town:""}</option>)}</optgroup>:null;})}
+    </select>
    </label>
-   <label>School / institution
-    <input name="institution_name" required autoComplete="organization" placeholder="Name of university, college or institution"/>
-   </label>
+   {selected ? <>
+    <input type="hidden" name="institution_name" value={selected.official_name}/>
+    <input type="hidden" name="state" value={selected.state_name}/>
+    <p className="auth-help-note">Your institution is in {selected.state_name==="FCT"?"FCT (Abuja)":selected.state_name}. Your Zone and Union will be assigned from this approved directory record.</p>
+   </> : <p className="auth-help-note">{institutions.length ? "Choose your institution from the approved NAASCONNECT directory. If it is missing, contact the National administrator before completing student registration." : "The approved institution directory is temporarily unavailable. Please try again shortly."}</p>}
    <label>Course of study <span className="auth-field-optional">(optional)</span>
     <input name="course_of_study" placeholder="e.g. Computer Science"/>
    </label>
@@ -28,12 +46,12 @@ export default function RegistrationFields() {
    </label>
   </> : <>
    <label>State where you currently reside
-    <select name="residential_state" required defaultValue=""><option value="" disabled>Select your state</option>{states.map(s=><option key={s}>{s}</option>)}</select>
+    <select name="residential_state" required defaultValue=""><option value="" disabled>Select your state</option>{states.map(s=><option key={s} value={s}>{s==="FCT"?"FCT (Abuja)":s}</option>)}</select>
    </label>
-   <label>State / region of connection
-    <select name="state" required defaultValue=""><option value="" disabled>Select your preferred NAAS region</option>{states.map(s=><option key={s}>{s}</option>)}</select>
+   <label>Preferred NAAS region
+    <select name="state" required defaultValue=""><option value="" disabled>Select your preferred region</option>{states.map(s=><option key={s} value={s}>{s==="FCT"?"FCT (Abuja)":s}</option>)}</select>
    </label>
-   <p className="auth-help-note">You can connect to a participating local church or other recognized NAAS community after your account is verified. Your account will not be assigned an organization or administrator role automatically.</p>
+   <p className="auth-help-note">Your regional classification is based on your preferred NAAS region. Church affiliation and administrator appointments remain separate approval processes.</p>
   </>}
  </>;
 }
