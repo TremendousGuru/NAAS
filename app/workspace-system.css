@@ -235,3 +235,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .naas-member-mobile-header img { width: 7.25rem; }
   .naas-member-bottom-nav a, .naas-member-bottom-nav button, .naas-admin-bottom-nav a, .naas-admin-bottom-nav button { font-size: .56rem; }
 }
+
+/* Final route normalization for admin subpages that predate the shared shell */
+.naas-admin-shell .admin-route-main { min-height: 100vh; width: 100%; background: var(--naas-canvas); }
+.naas-admin-shell .admin-route-main .member-main {
+  width: 100%; max-width: none; margin: 0;
+  padding: clamp(1rem, 2.5vw, 2.25rem);
+}
+.naas-admin-shell .admin-route-main .directory-header,
+.naas-admin-shell .admin-route-main .admin-page-heading { max-width: 92rem; margin-inline: auto; }
+.naas-admin-shell .admin-leadership-page { min-height: 100vh; background: var(--naas-canvas); }
+.naas-admin-shell .admin-leadership-main > .admin-portal-switcher { display: none !important; }
+.naas-admin-shell .admin-return-link { color: var(--naas-forest); text-decoration: none; font-size: .78rem; font-weight: 700; }
+.naas-admin-shell .admin-return-link:hover { text-decoration: underline; }
+@media (max-width: 48rem) {
+  .naas-admin-shell .admin-route-main .member-main { padding: 1rem .85rem 1.5rem; }
+  .naas-admin-shell .admin-route-main .directory-header,
+  .naas-admin-shell .admin-route-main .admin-page-heading { margin-bottom: 1rem; }
+  .naas-admin-shell .admin-route-main .admin-table-wrap { margin-inline: -.25rem; }
+}
