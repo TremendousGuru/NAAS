@@ -24,9 +24,10 @@ export default function MemberProfileForm({ action, profile, displayName, metada
 }) {
  const [category,setCategory] = useState(profile?.member_category === "non_student" ? "non_student" : profile?.member_category === "student" ? "student" : metadata.member_category === "non_student" ? "non_student" : metadata.member_category === "student" ? "student" : "");
  const meta = (key:string) => typeof metadata[key] === "string" ? metadata[key] as string : "";
+ const existingInstitutionName = profile?.institution_name ?? meta("institution_name");
  const existingInstitution = institutions.find(item => item.id === profile?.institution_id)
-  ?? institutions.find(item => item.official_name.toLowerCase() === (profile?.institution_name ?? "").toLowerCase()
-    || (item.common_name && item.common_name.toLowerCase() === (profile?.institution_name ?? "").toLowerCase()));
+  ?? institutions.find(item => item.official_name.toLowerCase() === existingInstitutionName.toLowerCase()
+    || (item.common_name && item.common_name.toLowerCase() === existingInstitutionName.toLowerCase()));
  const [institutionId,setInstitutionId] = useState(existingInstitution?.id ?? "not_listed");
  const selectedInstitution = institutions.find(item => item.id === institutionId) ?? null;
  const institutionsByState = new Map(states.map(state => [state,institutions.filter(item => item.state_name === state)]));
