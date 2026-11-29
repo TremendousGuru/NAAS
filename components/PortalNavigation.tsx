@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Bell, BookOpen, CalendarDays, Church, Compass, Home, LogOut,
-  Menu, Newspaper, Plus, Settings, Users, UserCircle, X, MoreHorizontal,
+  MoreHorizontal, Newspaper, Plus, Settings, UserCircle, Users, X,
 } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 
@@ -35,9 +35,7 @@ function isActive(pathname: string, href: string, exact = false) {
 export default function PortalNavigation() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const close = () => { setMoreOpen(false); setMobileMenuOpen(false); };
+  const close = () => setMoreOpen(false);
 
   return (
     <>
@@ -46,9 +44,6 @@ export default function PortalNavigation() {
           <Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={150} height={46} priority />
         </Link>
         <span>MEMBER SPACE</span>
-        <button type="button" onClick={() => setMobileMenuOpen(true)} aria-label="Open member navigation">
-          <Menu size={21} />
-        </button>
       </div>
 
       <aside className="naas-member-sidebar" aria-label="Member workspace">
@@ -89,24 +84,13 @@ export default function PortalNavigation() {
           <section className="naas-mobile-sheet" role="dialog" aria-modal="true" aria-label="More member destinations" onClick={event => event.stopPropagation()}>
             <div className="naas-mobile-sheet-heading"><div><span>MEMBER WORKSPACE</span><h2>More destinations</h2></div><button type="button" onClick={close} aria-label="Close menu"><X size={20}/></button></div>
             <div className="naas-mobile-destination-grid">
+              <Link href="/app/community" onClick={close}><Users size={19}/><span>Community</span></Link>
               {destinations.map(({ label, href, icon: Icon }) => (
                 <Link key={href} href={href} onClick={close} aria-current={isActive(pathname, href) ? "page" : undefined}>
                   <Icon size={19}/><span>{label}</span>
                 </Link>
               ))}
             </div>
-            <form action={signOut}><button type="submit"><LogOut size={17}/>Sign out</button></form>
-          </section>
-        </div>
-      )}
-
-      {mobileMenuOpen && (
-        <div className="naas-mobile-overlay naas-member-drawer-overlay" role="presentation" onClick={close}>
-          <section className="naas-member-drawer" role="dialog" aria-modal="true" aria-label="Member navigation" onClick={event => event.stopPropagation()}>
-            <div className="naas-mobile-sheet-heading"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={145} height={44}/><button type="button" onClick={close} aria-label="Close menu"><X size={20}/></button></div>
-            {[...primary, ...destinations].map(({ label, href, icon: Icon }) => (
-              <Link key={href} href={href} onClick={close} aria-current={isActive(pathname, href) ? "page" : undefined}><Icon size={18}/><span>{label}</span></Link>
-            ))}
             <form action={signOut}><button type="submit"><LogOut size={17}/>Sign out</button></form>
           </section>
         </div>
