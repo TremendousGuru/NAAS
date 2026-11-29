@@ -166,7 +166,7 @@ export async function submitAdminAppointment(formData: FormData) {
   const seatId = String(formData.get("seat_id") ?? "").trim();
   const nomineeName = String(formData.get("nominee_name") ?? "").trim().slice(0, 120);
   const nomineeEmail = String(formData.get("nominee_email") ?? "").trim().toLowerCase().slice(0, 254);
-  if (!UUID.test(seatId) || nomineeName.length < 2 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(nomineeEmail)) {
+  if (!UUID.test(seatId) || nomineeName.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nomineeEmail)) {
     redirect("/admin/onboarding?result=invalid");
   }
   const supabase = await createClient();
