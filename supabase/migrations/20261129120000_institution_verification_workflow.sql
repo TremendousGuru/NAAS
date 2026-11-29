@@ -252,7 +252,8 @@ $function$;
 create or replace function public.review_institution_verification(p_queue_id uuid,p_action text,p_notes text default null)
 returns jsonb language sql set search_path=''
 as $function$ select private.review_institution_verification(p_queue_id,p_action,p_notes); $function$;
-revoke all on function private.review_institution_verification(uuid,text,text) from public,anon;\ngrant execute on function private.review_institution_verification(uuid,text,text) to authenticated;
+revoke all on function private.review_institution_verification(uuid,text,text) from public,anon;
+grant execute on function private.review_institution_verification(uuid,text,text) to authenticated;
 revoke all on function public.review_institution_verification(uuid,text,text) from public,anon;
 grant execute on function public.review_institution_verification(uuid,text,text) to authenticated;
 
