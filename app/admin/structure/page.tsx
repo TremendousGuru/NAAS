@@ -8,6 +8,7 @@ export const revalidate=0;
 type StructureRow={id:string;parent_id:string|null;org_type:string;name:string;state_name:string|null;status:string;member_count:number;student_count:number;institution_count:number};
 type AdminAssignment={org_id:string;role:string};
 type InstitutionRecord={id:string;institution_code:string;official_name:string;common_name:string|null;institution_category:string;state_name:string;city_town:string|null;zone_org_id:string;union_org_id:string};
+type StateCoverage={state_name:string;zone_org_id:string};
 
 export default async function NationalStructurePage({searchParams}:{searchParams:Promise<{org?:string}>}){
  const params=await searchParams;
@@ -33,6 +34,8 @@ export default async function NationalStructurePage({searchParams}:{searchParams
  const visibleZoneIds=new Set(zones.map(z=>z.id));
  const institutions=((institutionRows??[]) as InstitutionRecord[]).filter(item=>visibleZoneIds.has(item.zone_org_id));
  const institutionsByZone=new Map(zones.map(zone=>[zone.id,institutions.filter(item=>item.zone_org_id===zone.id)]));
+ const {data:coverageRows}=await supabase.from("org_state_coverage").select("state_name,zone_org_id").order("state_name");
+ const statesByZone=new Map(zones.map(zone=>[zone.id,((coverageRows??[]) as StateCoverage[]).filter(item=>item.zone_org_id===zone.id).map(item=>item.state_name)]));
  const {count:pendingInstitutionCount}=await supabase.from("institution_verification_queue").select("id",{count:"exact",head:true});
  const totalMembers=zones.reduce((sum,z)=>sum+Number(z.member_count??0),0);
  const totalStudents=zones.reduce((sum,z)=>sum+Number(z.student_count??0),0);
@@ -54,12 +57,12 @@ export default async function NationalStructurePage({searchParams}:{searchParams
    <div className="admin-metrics"><article><div className="metric-top"><span>Student profiles</span></div><strong>{totalStudents}</strong><small>Classified using institution state</small></article></div>
    {unions.map(union=>{const children=zones.filter(z=>z.parent_id===union.id);return <section className="portal-content-card" key={union.id}>
     <div className="portal-card-heading"><span>UNION CONFERENCE · {children.length} ZONES</span><h2>{union.name}</h2><p>Parent: {root.org_type==="national"?root.name:"National hierarchy"} · {union.status}</p></div>
-    {children.length===0?<p className="portal-empty-inline">No Zone records are attached to this Union in the current scope.</p>:<div className="admin-executive-list">{children.map(zone=><article key={zone.id}><div><b>{zone.name}</b><small>States covered: {zone.state_name??"Not configured"}</small><small>{Number(zone.member_count??0)} classified profiles · {Number(zone.student_count??0)} students · {Number(zone.institution_count??0)} institutions</small><small><Link href={"/admin/structure?org="+zone.id}>Open Zone workspace data →</Link></small></div><span className="status-tag">{zone.status}</span></article>)}</div>}
+    {children.length===0?<p className="portal-empty-inline">No Zone records are attached to this Union in the current scope.</p>:<div className="admin-executive-list">{children.map(zone=><article key={zone.id}><div><b>{zone.name}</b><small>States covered: {(statesByZone.get(zone.id)??[]).join(", ")||"Not configured"}</small><small>{Number(zone.member_count??0)} classified profiles · {Number(zone.student_count??0)} students · {Number(zone.institution_count??0)} institutions</small><small><Link href={"/admin/structure?org="+zone.id}>Open Zone workspace data →</Link></small></div><span className="status-tag">{zone.status}</span></article>)}</div>}
    </section>})}
    <section className="portal-content-card">
     <div className="portal-card-heading"><span>APPROVED INSTITUTION DIRECTORY · {institutions.length} RECORDS IN SCOPE</span><h2>{root.org_type==="zone"?"Institutions assigned to this Zone":"Approved tertiary institutions by Zone"}</h2><p>Each institution is attached to its existing NAAS Zone and inherits that Zone's Union. The 98 pending-verification records remain in a separate review register.</p></div>
     {institutionError?<p className="portal-inline-alert" role="alert">The approved institution directory could not be loaded.</p>:institutions.length===0?<p className="portal-empty-inline">No approved institutions are assigned to this scope.</p>:
-     <div className="admin-executive-list">{zones.map(zone=>{const zoneInstitutions=institutionsByZone.get(zone.id)??[];return <article key={zone.id}><div><b>{zone.name}</b><small>{zone.state_name??"State coverage not configured"} · {zoneInstitutions.length} institutions</small>
+     <div className="admin-executive-list">{zones.map(zone=>{const zoneInstitutions=institutionsByZone.get(zone.id)??[];return <article key={zone.id}><div><b>{zone.name}</b><small>{(statesByZone.get(zone.id)??[]).join(", ")||"State coverage not configured"} · {zoneInstitutions.length} institutions</small>
        {zoneInstitutions.map(item=><div key={item.id} className="institution-verification-item"><div><b>{item.official_name}</b><small>{item.institution_code} · {item.institution_category} · {item.state_name}{item.city_town?" · "+item.city_town:""}</small>{item.common_name&&<small>Also known as: {item.common_name}</small>}</div></div>)}
      </div><span className="status-tag">{zoneInstitutions.length} records</span></article>})}</div>}
    </section>
