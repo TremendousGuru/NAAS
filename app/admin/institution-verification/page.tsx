@@ -35,18 +35,18 @@ function ReviewControls({ item, roles }: { item: QueueItem; roles: string[] }) {
     <ActionForm id={item.id} action="recommend_zone_approval" label="Recommend approval"/>
     <ActionForm id={item.id} action="recommend_zone_rejection" label="Recommend rejection"/>
     <ActionForm id={item.id} action="return_for_information" label="Request information" needsNotes/>
-  </div>;
+  </div> : null;
   if (["recommended_by_zone","zone_recommended_rejection"].includes(item.status)) return roles.some(r => ["union_admin","national_admin"].includes(r)) ? <ActionForm id={item.id} action="start_union_review" label="Start Union review"/> : null;
   if (item.status === "under_union_review") return roles.some(r => ["union_admin","national_admin"].includes(r)) ? <div className="admin-review-actions">
     <ActionForm id={item.id} action="endorse_to_national" label="Endorse to National"/>
     <ActionForm id={item.id} action="return_to_zone" label="Return to Zone" needsNotes/>
-  </div>;
+  </div> : null;
   if (item.status === "submitted_to_national") return roles.includes("national_admin") ? <ActionForm id={item.id} action="start_national_review" label="Start National review"/> : null;
   if (item.status === "under_national_review") return roles.includes("national_admin") ? <div className="admin-review-actions">
     <ActionForm id={item.id} action="approve" label="Approve into directory"/>
     <ActionForm id={item.id} action="reject" label="Reject" needsNotes/>
     <ActionForm id={item.id} action="return_from_national" label="Return for further review" needsNotes/>
-  </div>;
+  </div> : null;
   return <span className="status-tag">{readable(item.status)}</span>;
 }
 
