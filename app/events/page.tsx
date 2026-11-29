@@ -19,8 +19,17 @@ export default async function PublicEventsPage(){
     .select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path")
     .eq("status","published").is("audience_org_id",null)
     .gte("ends_at",new Date().toISOString()).order("starts_at",{ascending:true}).limit(24);
+  const {data:pastRows}=await supabase.from("community_events")
+    .select("id,title,description,event_mode,starts_at,ends_at,venue,meeting_url,registration_deadline,requires_registration,cover_media_path")
+    .eq("status","published").is("audience_org_id",null)
+    .lt("ends_at",new Date().toISOString()).order("starts_at",{ascending:false}).limit(12);
   const events=await Promise.all(((rows??[]) as PublicEvent[]).map(async event=>{
     if(!event.cover_media_path) return {...event,cover_url:null as string|null};
+    const {data}=await supabase.storage.from("community-media").createSignedUrl(event.cover_media_path,3600);
+    return {...event,cover_url:data?.signedUrl??null};
+  }));
+  const pastEvents=await Promise.all(((pastRows??[]) as PublicEvent[]).map(async event=>{
+    if(!event.cover_media_path)return {...event,cover_url:null as string|null};
     const {data}=await supabase.storage.from("community-media").createSignedUrl(event.cover_media_path,3600);
     return {...event,cover_url:data?.signedUrl??null};
   }));
@@ -47,6 +56,7 @@ export default async function PublicEventsPage(){
             <div className="p-5"><span className="text-[10px] font-extrabold uppercase tracking-[.15em] text-amber-700">{readable(event.event_mode)}</span><h3 className="mt-2 text-xl font-bold text-slate-900">{event.title}</h3><p className="mt-3 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{event.description}</p><p className="mt-4 text-xs font-semibold text-slate-700">{formatDate(event.starts_at)}</p>{event.venue&&<p className="mt-1 text-xs text-slate-500">{event.venue}</p>}<Link href={"/events/"+event.id} className="mt-5 inline-flex text-sm font-bold text-blue-800">View details →</Link></div>
           </article>)}
         </div>
+        {pastEvents.length>0&&<section className="mt-14"><div><span className="text-[10px] font-extrabold tracking-[.18em] text-slate-500">FROM THE ARCHIVE</span><h2 className="mt-2 text-2xl font-bold text-slate-900">Past events</h2></div><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{pastEvents.map(event=><article key={event.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-5"><span className="text-[10px] font-extrabold uppercase tracking-[.15em] text-slate-500">Completed · {readable(event.event_mode)}</span><h3 className="mt-2 text-lg font-bold text-slate-900">{event.title}</h3><p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{event.description}</p><p className="mt-3 text-xs text-slate-500">{formatDate(event.starts_at)}</p><Link href={"/events/"+event.id} className="mt-4 inline-flex text-sm font-bold text-blue-800">View event details →</Link></article>)}</div></section>}
       </div>}
       <div className="mt-14 border-t border-slate-200 pt-7 text-sm text-slate-500"><Link href="/portals" className="font-bold text-blue-800">Explore NAASCONNECT portals →</Link></div>
     </section>
