@@ -1,0 +1,12 @@
+create index if not exists institution_verification_events_actor_idx
+ on public.institution_verification_events(actor_user_id);
+create index if not exists institution_verification_queue_approved_directory_idx
+ on public.institution_verification_queue(approved_directory_institution_id);
+create index if not exists institution_verification_queue_national_reviewer_idx
+ on public.institution_verification_queue(national_reviewed_by);
+create index if not exists institution_verification_queue_union_reviewer_idx
+ on public.institution_verification_queue(union_reviewed_by);
+create index if not exists institution_verification_queue_zonal_reviewer_idx
+ on public.institution_verification_queue(zonal_reviewed_by);
+create index if not exists tertiary_institutions_approved_by_idx
+ on public.tertiary_institutions(approved_by);
