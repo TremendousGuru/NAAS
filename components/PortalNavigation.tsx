@@ -8,7 +8,7 @@ import { signOut } from "@/app/auth/actions";
 
 const items = [
   ["Overview", "/app"], ["My membership", "/app/membership"],
-  ["Community status", "/app/community"], ["Events", "/app/events"],
+  ["Community status", "/app/community"], ["News & updates", "/app/news"], ["Events", "/app/events"],
   ["Notifications", "/app/notifications"], ["Find an ASF", "/app/directory?type=campus"],
   ["Find a church", "/app/directory?type=church"], ["Bible & lesson study", "/app/resources"],
   ["Settings", "/app/settings"],
