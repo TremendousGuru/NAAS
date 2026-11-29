@@ -29,20 +29,20 @@ function ActionForm({ id, action, label, needsNotes = false }: { id: string; act
   </form>;
 }
 
-function ReviewControls({ item }: { item: QueueItem }) {
-  if (["pending_zonal_review","returned_to_zone"].includes(item.status)) return <ActionForm id={item.id} action="start_zone_review" label="Start Zone review"/>;
-  if (item.status === "under_zonal_review") return <div className="admin-review-actions">
+function ReviewControls({ item, roles }: { item: QueueItem; roles: string[] }) {
+  if (["pending_zonal_review","returned_to_zone"].includes(item.status)) return roles.some(r => ["zone_admin","union_admin","national_admin"].includes(r)) ? <ActionForm id={item.id} action="start_zone_review" label="Start Zone review"/> : null;
+  if (item.status === "under_zonal_review") return roles.some(r => ["zone_admin","union_admin","national_admin"].includes(r)) ? <div className="admin-review-actions">
     <ActionForm id={item.id} action="recommend_zone_approval" label="Recommend approval"/>
     <ActionForm id={item.id} action="recommend_zone_rejection" label="Recommend rejection"/>
     <ActionForm id={item.id} action="return_for_information" label="Request information" needsNotes/>
   </div>;
-  if (["recommended_by_zone","zone_recommended_rejection"].includes(item.status)) return <ActionForm id={item.id} action="start_union_review" label="Start Union review"/>;
-  if (item.status === "under_union_review") return <div className="admin-review-actions">
+  if (["recommended_by_zone","zone_recommended_rejection"].includes(item.status)) return roles.some(r => ["union_admin","national_admin"].includes(r)) ? <ActionForm id={item.id} action="start_union_review" label="Start Union review"/> : null;
+  if (item.status === "under_union_review") return roles.some(r => ["union_admin","national_admin"].includes(r)) ? <div className="admin-review-actions">
     <ActionForm id={item.id} action="endorse_to_national" label="Endorse to National"/>
     <ActionForm id={item.id} action="return_to_zone" label="Return to Zone" needsNotes/>
   </div>;
-  if (item.status === "submitted_to_national") return <ActionForm id={item.id} action="start_national_review" label="Start National review"/>;
-  if (item.status === "under_national_review") return <div className="admin-review-actions">
+  if (item.status === "submitted_to_national") return roles.includes("national_admin") ? <ActionForm id={item.id} action="start_national_review" label="Start National review"/> : null;
+  if (item.status === "under_national_review") return roles.includes("national_admin") ? <div className="admin-review-actions">
     <ActionForm id={item.id} action="approve" label="Approve into directory"/>
     <ActionForm id={item.id} action="reject" label="Reject" needsNotes/>
     <ActionForm id={item.id} action="return_from_national" label="Return for further review" needsNotes/>
@@ -84,7 +84,7 @@ export default async function InstitutionVerificationPage({ searchParams }: {
     const key = zone + " · " + item.state_name;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
-  const roleLabel = authorized.map(a => readable(a.role) + " · " + (orgName(a) ?? "Assigned organization")).join(" | ");
+  const roleLabel = authorized.map(a => readable(a.role) + " · " + (orgName(a) ?? "Assigned organization")).join(" | ");\n  const roles = [...new Set(authorized.map(a => a.role))];
   return <main className="member-app admin-leadership-page">
     <header className="member-topbar"><Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Institution verification</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/app">Member space</Link></div></header>
     <div className="admin-leadership-main">
@@ -111,7 +111,7 @@ export default async function InstitutionVerificationPage({ searchParams }: {
                <div><b>{item.official_name}</b><small>{item.source_institution_code} · {item.institution_category} · {item.ownership}</small><small>{item.city_town ?? "Town not supplied"} · {item.operational_status}</small><p>{item.reason_for_review}</p>{item.source && <small>Source: {item.source}</small>}{item.notes_conflicts && <small>Workbook note: {item.notes_conflicts}</small>}
                  {item.zonal_notes && <small>Zone note: {item.zonal_notes}</small>}{item.union_notes && <small>Union note: {item.union_notes}</small>}{item.national_notes && <small>National note: {item.national_notes}</small>}
                </div>
-               <div><span className="status-tag">{readable(item.status)}</span><ReviewControls item={item}/></div>
+               <div><span className="status-tag">{readable(item.status)}</span><ReviewControls item={item} roles={roles}/></div>
              </div>)}
            </div>
          </article>)}</div>}
