@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { reviewMembership, reviewMembershipTransfer } from "./actions";
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../auth/actions";
 
@@ -89,7 +90,7 @@ export default async function AdministratorPage({ searchParams }: { searchParams
 
   return <main className={"member-app admin-route-main admin-theme-" + (requestedScope || "multi")}>
     <header className="member-topbar">
-      <Link href="/app" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Administration</b></Link>
+      <Link href="/app" className="member-brand admin-member-brand"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={190} height={54} priority style={{width:"auto",height:34}}/><b>Administration</b></Link>
       <div className="member-top-actions"><span>{user.email}</span><form action={signOut}><button type="submit">Sign out</button></form></div>
     </header>
     <div className="member-main admin-route-main">
