@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Activity, Building2, CalendarDays, ChevronRight, FileCheck2,
-  Home, Landmark, LogOut, Menu, MoreHorizontal, Network,
+  Home, Landmark, LogOut, MoreHorizontal, Network,
   Newspaper, ShieldCheck, Users, X,
 } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
@@ -49,7 +49,7 @@ export default function AdminWorkspaceShell({ assignments, children }: { assignm
     <div className="naas-admin-shell">
       <header className="naas-admin-mobile-header">
         <Link href={overview}><span>NAASCONNECT</span><small>ADMINISTRATION</small></Link>
-        <button type="button" onClick={() => setMoreOpen(true)} aria-label="Open administration menu"><Menu size={21}/></button>
+        
       </header>
       <aside className="naas-admin-sidebar">
         <Link href={overview} className="naas-admin-brand"><span>NAASCONNECT</span><small>ADMINISTRATION</small></Link>
@@ -69,6 +69,7 @@ export default function AdminWorkspaceShell({ assignments, children }: { assignm
         {canRegional(roles) && <Link href={memberDirectory} aria-current={pathname.startsWith("/admin/members") ? "page" : undefined}><Users size={20}/><span>Members</span></Link>}
         <Link href={organizations} aria-current={pathname.startsWith("/admin/organizations") ? "page" : undefined}><Building2 size={20}/><span>Orgs</span></Link>
         {canRegional(roles) && <Link href={verification} aria-current={pathname.startsWith("/admin/institution-verification") ? "page" : undefined}><FileCheck2 size={20}/><span>Queue</span></Link>}
+        {!canRegional(roles) && <Link href={leadership} aria-current={pathname.startsWith("/admin/leadership") ? "page" : undefined}><ShieldCheck size={20}/><span>Leaders</span></Link>}
         <button type="button" onClick={() => setMoreOpen(true)}><MoreHorizontal size={21}/><span>More</span></button>
       </nav>
       {moreOpen && <div className="naas-admin-overlay" onClick={close} role="presentation">
