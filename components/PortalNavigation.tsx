@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Bell, Compass, House, Plus, UserCircle } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 
 const items = [
@@ -30,6 +31,13 @@ export default function PortalNavigation() {
       </nav>
       <form action={signOut} className="mt-auto border-t border-slate-100 pt-5"><button type="submit" className="w-full rounded-xl border border-slate-200 px-4 py-3 text-left text-[13px] font-bold text-slate-600 hover:bg-slate-50">Sign out</button></form>
     </aside>
+    <nav className="member-mobile-tabs" aria-label="Member quick navigation">
+      <Link href="/app" aria-current={pathname==="/app"?"page":undefined}><House size={20}/><span>Home</span></Link>
+      <Link href="/app/directory" aria-current={pathname==="/app/directory"?"page":undefined}><Compass size={20}/><span>Explore</span></Link>
+      <Link href="/app/community#community-post-content" className="member-mobile-create" aria-label="Create a post"><Plus size={25}/></Link>
+      <Link href="/app/notifications" aria-current={pathname==="/app/notifications"?"page":undefined}><Bell size={20}/><span>Notifications</span></Link>
+      <Link href="/app/settings" aria-current={pathname==="/app/settings"?"page":undefined}><UserCircle size={20}/><span>Profile</span></Link>
+    </nav>
     {open && <div id="member-mobile-navigation" className="fixed inset-0 z-50 bg-slate-950/40 lg:hidden" onClick={() => setOpen(false)}>
       <aside className="flex h-full w-[min(86vw,340px)] flex-col overflow-y-auto bg-white px-4 py-5 shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="mb-5 flex items-center justify-between border-b border-slate-100 px-1 pb-4"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT Nigeria" width={155} height={48} className="h-auto w-[145px]" /><button type="button" aria-label="Close portal menu" onClick={() => setOpen(false)} className="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-xl">×</button></div>
