@@ -84,7 +84,8 @@ export default async function InstitutionVerificationPage({ searchParams }: {
     const key = zone + " · " + item.state_name;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
-  const roleLabel = authorized.map(a => readable(a.role) + " · " + (orgName(a) ?? "Assigned organization")).join(" | ");\n  const roles = [...new Set(authorized.map(a => a.role))];
+  const roleLabel = authorized.map(a => readable(a.role) + " · " + (orgName(a) ?? "Assigned organization")).join(" | ");
+  const roles = [...new Set(authorized.map(a => a.role))];
   return <main className="member-app admin-leadership-page">
     <header className="member-topbar"><Link href="/admin" className="member-brand"><span className="member-eyebrow">NAASCONNECT</span><b>Institution verification</b></Link><div className="member-top-actions"><span>{user.email}</span><Link href="/app">Member space</Link></div></header>
     <div className="admin-leadership-main">
