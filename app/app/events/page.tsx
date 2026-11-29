@@ -22,14 +22,16 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
   const supabase=await createClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user) redirect("/login");
-  const [membershipResult,eventResult,registrationResult,orgResult]=await Promise.all([
+  const [membershipResult,eventResult,registrationResult,orgResult,profileResult]=await Promise.all([
     supabase.from("org_memberships").select("id,org_id,role,status,org_units(name,org_type)").eq("user_id",user.id).eq("status","active"),
     supabase.from("community_events").select("id,created_by,organizer_org_id,audience_org_id,title,description,event_mode,starts_at,ends_at,timezone,venue,meeting_url,registration_deadline,capacity,requires_registration,cover_media_path,status,review_note").order("starts_at",{ascending:true}).limit(100),
     supabase.from("event_registrations").select("event_id,status").eq("user_id",user.id),
     supabase.from("org_units").select("id,name,org_type").eq("status","active").order("name").limit(500),
+    supabase.from("profiles").select("profile_completed").eq("id",user.id).maybeSingle(),
   ]);
   const memberships=membershipResult.data??[];
   const activeMember=memberships.length>0;
+  const eligibleMember=activeMember||profileResult.data?.profile_completed===true;
   const admins=memberships.filter(m=>["national_admin","union_admin","zone_admin","campus_admin","church_admin"].includes(m.role));
   const events=(eventResult.data??[]) as EventRow[];
   const registrations=new Map((registrationResult.data??[]).map(r=>[r.event_id,r.status]));
@@ -47,7 +49,8 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
     registered:"Your registration is confirmed.",invalid:"Check the event title, description and dates.",
     "venue-required":"Add a venue for an in-person or hybrid event.",
     "meeting-link-required":"Provide a valid HTTPS meeting link for an online or hybrid event.",
-    "membership-required":"An active NAAS membership is required to create an event or register.",
+    "membership-required":"An active NAAS membership is required for this organization-specific action.",
+    "profile-required":"Complete your member profile before submitting or registering for an event.",
     "not-authorized":"You are not authorized to publish on behalf of that organization.",
     "cover-invalid":"Choose a JPG, PNG or WebP cover image up to 3 MB.",
     "cover-upload-failed":"The cover image could not be uploaded.",
@@ -61,9 +64,9 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
     <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><Link href="/app">Overview</Link></header>
     <div className="portal-dashboard directory-shell">
       <header className="directory-header"><Link href="/app" className="directory-back">← Member workspace</Link><span className="directory-kicker">NAASCONNECT NIGERIA · COMMUNITY CALENDAR</span><h1>Events</h1><p>Discover programmes, campus gatherings, worship experiences, conferences and community activities across NAASCONNECT.</p><Link href="/app/community" className="directory-back">Community feed →</Link></header>
-      {params.result&&<p className={["invalid","venue-required","meeting-link-required","membership-required","not-authorized","cover-invalid","cover-upload-failed","not-created","registration-failed","review-invalid","review-failed"].includes(params.result)?"portal-inline-alert":"portal-inline-success"} role="status">{resultMessages[params.result]??"Event update: "+params.result.replaceAll("-"," ")}</p>}
-      {activeMember&&<section className="portal-content-card community-composer-card">
-        <div className="portal-card-heading"><span>MEMBER EVENT CREATION</span><h2>Create an event</h2><p>Every active member can submit an event. New events enter the appropriate review queue before appearing in the public calendar.</p></div>
+      {params.result&&<p className={["invalid","venue-required","meeting-link-required","membership-required","profile-required","not-authorized","cover-invalid","cover-upload-failed","not-created","registration-failed","review-invalid","review-failed"].includes(params.result)?"portal-inline-alert":"portal-inline-success"} role="status">{resultMessages[params.result]??"Event update: "+params.result.replaceAll("-"," ")}</p>}
+      {eligibleMember&&<section className="portal-content-card community-composer-card">
+        <div className="portal-card-heading"><span>MEMBER EVENT CREATION</span><h2>Create an event</h2><p>Every member with a completed profile can submit an event. New events enter the appropriate review queue before appearing in the public calendar.</p></div>
         <form action={createCommunityEvent} className="member-status-composer">
           <label>Event title<input name="title" required minLength={4} maxLength={180} placeholder="Give your event a clear title"/></label>
           <label>Description<textarea name="description" required minLength={10} maxLength={8000} rows={5} placeholder="What is happening, who should attend and what should participants know?"/></label>
@@ -89,8 +92,8 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
       </section>}
       {ownPending.length>0&&<section className="portal-content-card"><div className="portal-card-heading"><span>YOUR SUBMISSIONS</span><h2>Events under review</h2></div><div className="directory-card-grid">{ownPending.map(event=><article className="directory-card" key={event.id}><span className="directory-active-label">{readable(event.status)}</span><h3>{event.title}</h3><p className="directory-description">{event.description}</p>{event.review_note&&<p className="directory-meta">Review note: {event.review_note}</p>}<div className="directory-meta"><span>{dateTime(event.starts_at)}</span></div></article>)}</div></section>}
       <section className="portal-content-card">
-        <div className="portal-card-heading"><span>EVENTS DIRECTORY</span><h2>Upcoming events <small>{upcoming.length}</small></h2><p>Published events available to your active NAASCONNECT membership.</p></div>
-        {eventResult.error?<p className="portal-inline-alert">The events directory could not be loaded. Refresh and try again.</p>:upcoming.length===0?<div className="directory-empty"><h3>No upcoming events yet</h3><p>Approved events will appear here. You can submit the first one using the form above.</p></div>:<div className="directory-card-grid">{upcoming.map(event=>{
+        <div className="portal-card-heading"><span>EVENTS DIRECTORY</span><h2>Upcoming events <small>{upcoming.length}</small></h2><p>Published events available to your NAASCONNECT member profile.</p></div>
+        {eventResult.error?<p className="portal-inline-alert">The events directory could not be loaded. Refresh and try again.</p>:upcoming.length===0?<div className="directory-empty"><h3>No upcoming events yet</h3><p>Approved events will appear here. Members with completed profiles can submit the first one using the form above.</p></div>:<div className="directory-card-grid">{upcoming.map(event=>{
           const registration=registrations.get(event.id);
           return <article className="directory-card" key={event.id}>
             <div className="directory-card-top"><span className="directory-org-mark">NAAS</span><span className="directory-active-label">{readable(event.event_mode)}</span></div>
