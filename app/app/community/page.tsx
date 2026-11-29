@@ -65,7 +65,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
   const rawStatuses = (statusResult.data ?? []) as StatusRow[];
   const statusAuthorIds = [...new Set(rawStatuses.map(status=>status.author_user_id))];
   const { data: statusAuthors } = statusAuthorIds.length
-    ? await supabase.from("profiles").select("id,display_name,avatar_url").in("id",statusAuthorIds)
+    ? await supabase.from("member_public_profiles").select("id,display_name,avatar_url").in("id",statusAuthorIds)
     : { data: [] as {id:string;display_name:string|null;avatar_url:string|null}[] };
   const orgs = new Map((organizationResult.data ?? []).map(item => [item.id, item]));
   const authorMap = new Map((statusAuthors ?? []).map(author=>[author.id,author]));
