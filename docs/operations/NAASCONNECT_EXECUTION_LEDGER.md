@@ -261,3 +261,7 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - Updated member logo/home links to point directly to `/app/community`; removed the duplicate Community destination from the mobile More sheet. Home is the single canonical feed destination.
 - The member feed is now the canonical post-login landing page, including the 24-hour Stories strip and community feed; `/app` redirects there.
 - No data or database permissions were changed. Authenticated sign-in and role-switching still require a real browser test with owner-controlled accounts.
+
+
+### Community home action routing (2026-11-30)
+- Updated legacy text-status publishing redirects and cache revalidation to target `/app/community`, so success and validation messages are not lost through the new `/app` redirect.
