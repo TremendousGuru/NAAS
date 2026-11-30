@@ -22,6 +22,9 @@ export default async function AdministratorOnboarding({searchParams}:{searchPara
   supabase.from("admin_appointment_requests").select("id,seat_id,nominee_name,nominee_email,status,created_at,reviewer_notes,org_admin_seats(admin_role,approval_org_id,org_units(name))").order("created_at",{ascending:false}).limit(100),
   supabase.from("org_memberships").select("org_id,role").eq("user_id",user.id).eq("status","active")
  ]);
+ if (seatResult.error) console.error("[NAASCONNECT] admin seat query failed", { actorId:user.id, code:seatResult.error.code, message:seatResult.error.message, details:seatResult.error.details, hint:seatResult.error.hint });
+ if (requestResult.error) console.error("[NAASCONNECT] admin appointment request query failed", { actorId:user.id, code:requestResult.error.code, message:requestResult.error.message });
+ if (membershipResult.error) console.error("[NAASCONNECT] admin authority membership query failed", { actorId:user.id, code:membershipResult.error.code, message:membershipResult.error.message });
  const seats=(seatResult.data??[]) as unknown as Seat[];
  const requests=(requestResult.data??[]) as unknown as Request[];
  const authorities=(membershipResult.data??[]) as Authority[];
