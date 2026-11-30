@@ -270,3 +270,8 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 ### Dual member/admin workspace navigation (2026-11-30)
 - Added an RLS-scoped lookup in the shared member navigation for active administrator assignments. Members who also hold an active admin role now see one contextual `Administration workspace` link in the desktop account navigation and mobile More sheet.
 - The admin link is not shown to ordinary members; the member workspace remains their default landing area. Admin permissions continue to be enforced server-side.
+
+
+### Latest build correction (2026-11-30)
+- The first build of the optional admin-workspace switch caught a TypeScript narrowing error in the member primary-navigation map (`rest.exact` was typed as unknown after the old exact-match flag was removed).
+- Removed the obsolete flag check and use the shared path matcher directly. The failed build was caught before production promotion; a fresh build is required for the corrected commit.
