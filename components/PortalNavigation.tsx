@@ -39,14 +39,14 @@ export default function PortalNavigation() {
   return (
     <>
       <div className="naas-member-mobile-header">
-        <Link href="/app" aria-label="NAASCONNECT member home">
+        <Link href="/app/community" aria-label="NAASCONNECT member home">
           <Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={150} height={46} priority />
         </Link>
         <span>MEMBER SPACE</span>
       </div>
 
       <aside className="naas-member-sidebar" aria-label="Member workspace">
-        <Link href="/app" className="naas-member-brand">
+        <Link href="/app/community" className="naas-member-brand">
           <Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT Nigeria" width={165} height={50} priority />
         </Link>
         <div className="naas-nav-caption">WORKSPACE</div>
@@ -83,7 +83,6 @@ export default function PortalNavigation() {
           <section className="naas-mobile-sheet" role="dialog" aria-modal="true" aria-label="More member destinations" onClick={event => event.stopPropagation()}>
             <div className="naas-mobile-sheet-heading"><div><span>MEMBER WORKSPACE</span><h2>More destinations</h2></div><button type="button" onClick={close} aria-label="Close menu"><X size={20}/></button></div>
             <div className="naas-mobile-destination-grid">
-              <Link href="/app/community" onClick={close}><Users size={19}/><span>Community</span></Link>
               {destinations.map(({ label, href, icon: Icon }) => (
                 <Link key={href} href={href} onClick={close} aria-current={isActive(pathname, href) ? "page" : undefined}>
                   <Icon size={19}/><span>{label}</span>
