@@ -265,3 +265,8 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 
 ### Community home action routing (2026-11-30)
 - Updated legacy text-status publishing redirects and cache revalidation to target `/app/community`, so success and validation messages are not lost through the new `/app` redirect.
+
+
+### Dual member/admin workspace navigation (2026-11-30)
+- Added an RLS-scoped lookup in the shared member navigation for active administrator assignments. Members who also hold an active admin role now see one contextual `Administration workspace` link in the desktop account navigation and mobile More sheet.
+- The admin link is not shown to ordinary members; the member workspace remains their default landing area. Admin permissions continue to be enforced server-side.
