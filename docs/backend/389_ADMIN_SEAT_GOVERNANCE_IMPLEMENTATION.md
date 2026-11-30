@@ -25,13 +25,19 @@ This confirms the intended 389 total is achieved by adding 365 seats to the exis
 - The selector calls `get_admin_appointment_candidates(p_seat_id)`; the database is responsible for scope, verified email, completed profile, and institution/Zone/Union eligibility.
 - The existing invitation Edge Function already supports both new invitees and existing confirmed accounts. Existing users receive a sign-in OTP without creating a duplicate account. No shared default password is issued.
 
-## Database SQL review gate
+## Database migration applied — 30 November 2026
+
+The owner approved the exact SQL and it was applied successfully to the connected Supabase production project as migration `20261130000713_naasconnect_389_admin_seat_and_member_nomination`. The identical SQL is committed at `supabase/migrations/20261130000713_naasconnect_389_admin_seat_and_member_nomination.sql`.
+
+Post-migration verification passed: 389 total seats; 1 National, 3 Union, 20 Zone and 365 Campus; all 365 campus seats are `reserved`; no campus seat has been activated or assigned; both new RPC signatures and the nominee account reference exist.
+
+## Database SQL review gate (completed)
 
 The exact proposed SQL is in:
 
 `docs/backend/389_ADMIN_SEAT_AND_EXISTING_MEMBER_NOMINATION_REVIEW_ONLY.sql`
 
-It is deliberately under `docs/`, not `supabase/migrations/`, and has not been applied. It:
+The applied migration is recorded under `supabase/migrations/`; the original review copy remains under `docs/` for provenance. It:
 1. Inserts one reserved `campus_admin` seat per active campus linked to an approved institution, with its parent Zone as the approval authority.
 2. Adds `nominee_user_id` to appointment requests.
 3. Adds a scoped candidate lookup RPC.
