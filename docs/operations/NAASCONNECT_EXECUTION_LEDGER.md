@@ -279,3 +279,14 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 
 ### Member page navigation cleanup (2026-11-30)
 - Removed repeated `Overview` links from the member settings, directory, notifications, news, events and resources headers. The shared Home navigation is now the single route back to the member feed; page-level back links remain only where a specific parent context is useful.
+
+
+### Release-candidate verification (2026-11-30)
+- Latest application release candidate deployed to Tredex-texh / `naasconnect-tech`: deployment `dpl_CPvfViWMJwLQ7qxiC8Mx3D7wCZFf`, state READY, source commit `9a28156588d59c8c4f2205917317d2c3a075d5f3`.
+- GitHub `naasconnect/predeploy-quality-gate`: SUCCESS for the release commit.
+- Public smoke checks returned HTTP 200 for `/`, `/login`, `/portals`, `/community`, `/events`, and `/news`. Protected `/app`, `/app/community`, `/app/settings`, `/admin`, and `/admin/onboarding` correctly routed unauthenticated requests to the login page.
+- Vercel runtime error/fatal log query for the release deployment returned no matching entries.
+- Two legacy Vercel project checks still report build-rate-limit failures; the new `naasconnect-tech` deployment itself is READY and is the intended release target.
+- Supabase security advisor reports one remaining warning: leaked-password protection is disabled. No health lints were reported.
+- Production was not promoted. The nomination-function migration remains unapplied pending explicit approval of the exact review-only SQL file.
+- Authenticated browser journeys were not claimed as passed: no user test session was supplied to this session. They remain a required acceptance test after the database correction.
