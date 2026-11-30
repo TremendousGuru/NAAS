@@ -88,14 +88,21 @@ export default async function AdministratorPage({ searchParams }: { searchParams
   const transferOrgMap = new Map((transferOrganizations ?? []).map(org => [org.id, org]));
 
 
-  return <main className={"member-app admin-route-main admin-theme-" + (requestedScope || "multi")}>
+  return <main className={"member-app admin-redesign admin-route-main admin-theme-" + (requestedScope || "multi")}>
     <header className="member-topbar">
       <Link href="/app" className="member-brand admin-member-brand"><Image src="/brand/naasconnect-logo.png" alt="NAASCONNECT" width={190} height={54} priority style={{width:"auto",height:34}}/><b>Administration</b></Link>
       <div className="member-top-actions"><span>{user.email}</span><form action={signOut}><button type="submit">Sign out</button></form></div>
     </header>
-    <div className="member-main admin-route-main">
+    <div className="member-main admin-route-main admin-redesign-main">
       <Link href="/app" className="admin-return-link">← Return to member space</Link>
+      <section className="admin-role-hero"><span className="admin-role-shield">✓</span><div><b>{requestedScope ? label(requestedScope) : "Administrator"} <i>•</i> <em>Nigeria</em></b><small>Association of Adventist Students</small></div></section>
       <nav className="admin-portal-switcher" aria-label="Your assigned administration portals">{allAuthorized.some(a=>a.role==="national_admin")&&<Link href={"/admin?scope=national&org="+allAuthorized.find(a=>a.role==="national_admin")!.org_id}>National</Link>}{allAuthorized.filter(a=>a.role==="union_admin").map(a=><Link key={a.id} href={"/admin?scope=union&org="+a.org_id}>{orgName(a)??"Union"} portal</Link>)}{allAuthorized.filter(a=>a.role==="zone_admin").map(a=><Link key={a.id} href={"/admin?scope=zone&org="+a.org_id}>{orgName(a)??"Zone"} portal</Link>)}{allAuthorized.filter(a=>["campus_admin","church_admin"].includes(a.role)).map(a=><Link key={a.id} href={"/admin?scope=institution&org="+a.org_id}>{orgName(a)??"Institution"} portal</Link>)}<Link href={"/admin/leadership"+(requestedScope?"?scope="+requestedScope:"")+(requestedOrg?"&org="+requestedOrg:"")} className="admin-leadership-link">Leadership & executives →</Link><Link href="/admin/onboarding" className="admin-leadership-link">Administrator onboarding →</Link>{allAuthorized.length>0&&<><Link href="/admin/structure" className="admin-leadership-link">National structure →</Link><Link href="/admin/news" className="admin-leadership-link">News desk →</Link><Link href="/app/events" className="admin-leadership-link">Events management →</Link></>}<Link href={"/admin/organizations"+(requestedScope?"?scope="+requestedScope:"")+(requestedOrg?(requestedScope?"&":"?")+"org="+requestedOrg:"")} className="admin-leadership-link">Organization management →</Link>{allAuthorized.some(a=>["national_admin","union_admin","zone_admin"].includes(a.role))&&<Link href="/admin/institution-verification" className="admin-leadership-link">Pending institution verification →</Link>}</nav>
+      <nav className="admin-mobile-tabs" aria-label="Administration quick navigation">
+        <Link href={requestedScope==="national"&&requestedOrg?"/admin?scope=national&org="+requestedOrg:"/admin"}><span className="admin-mobile-tab-icon">✦</span><b>National</b></Link>
+        <Link href="/admin/organizations"><span className="admin-mobile-tab-icon">▦</span><b>Orgs</b></Link>
+        <Link href="/admin/institution-verification"><span className="admin-mobile-tab-icon">☷</span><b>Queue</b></Link>
+        <Link href="/admin/onboarding"><span className="admin-mobile-tab-icon">•••</span><b>More</b></Link>
+      </nav>
       {reviewState === "approved" && <div className="directory-feedback success" role="status">Membership approved. The member’s status and audit history have been updated.</div>}
       {reviewState === "rejected" && <div className="directory-feedback success" role="status">Membership request rejected. The reason has been recorded in the membership history.</div>}
       {(reviewState === "failed" || reviewState === "invalid") && <div className="directory-feedback error" role="alert">The review could not be completed. Refresh the queue and confirm the request is still pending and within your authorized scope.</div>}
