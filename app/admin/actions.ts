@@ -164,16 +164,15 @@ export async function setExecutiveTerm(formData: FormData) {
 
 export async function submitAdminAppointment(formData: FormData) {
   const seatId = String(formData.get("seat_id") ?? "").trim();
-  const nomineeName = String(formData.get("nominee_name") ?? "").trim().slice(0, 120);
-  const nomineeEmail = String(formData.get("nominee_email") ?? "").trim().toLowerCase().slice(0, 254);
-  if (!UUID.test(seatId) || nomineeName.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nomineeEmail)) {
+  const nomineeUserId = String(formData.get("nominee_user_id") ?? "").trim();
+  if (!UUID.test(seatId) || !UUID.test(nomineeUserId)) {
     redirect("/admin/onboarding?result=invalid");
   }
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const { error } = await supabase.rpc("submit_admin_appointment", {
-    p_seat_id: seatId, p_nominee_name: nomineeName, p_nominee_email: nomineeEmail,
+    p_seat_id: seatId, p_nominee_user_id: nomineeUserId,
   });
   if (error) redirect("/admin/onboarding?result=submit-failed");
   revalidatePath("/admin/onboarding");
