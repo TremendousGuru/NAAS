@@ -290,3 +290,13 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - Supabase security advisor reports one remaining warning: leaked-password protection is disabled. No health lints were reported.
 - Production was not promoted. The nomination-function migration remains unapplied pending explicit approval of the exact review-only SQL file.
 - Authenticated browser journeys were not claimed as passed: no user test session was supplied to this session. They remain a required acceptance test after the database correction.
+
+
+### Admin nomination control-flow correction — applied (2026-11-30)
+- Owner approved the exact review-only SQL correction for `private.submit_admin_appointment`.
+- Applied to live Supabase project `csytneubatlaakpmnsfk` as migration `20261130070517_fix_admin_nomination_valid_candidate_control_flow`.
+- The change is function-only. It preserves `SECURITY DEFINER`, empty search_path, authentication check, reserved-seat row lock, active approver membership check, configured National→Union→Zone→Campus approval hierarchy, verified nominee email, completed-profile check, jurisdiction checks, and pending-approval transition.
+- No tables, rows, seats, institutional mappings, roles, grants, RLS policies, or approval hierarchy were intentionally changed.
+- Post-apply verification: migration is recorded; function definition matches the approved corrected body; seat counts remain 1 active + 388 reserved; approved institutions remain 365; pending institution verification queue remains 98.
+- Added canonical Vercel environment variable `NEXT_PUBLIC_SITE_URL=https://naasconnect-tech.vercel.app` for both Production and Preview targets. Existing Preview-only value was updated in place.
+- Matching migration source committed at `supabase/migrations/20261130070517_fix_admin_nomination_valid_candidate_control_flow.sql`.
