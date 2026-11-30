@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell, BookOpen, CalendarDays, Church, Compass, Home, LogOut,
-  MoreHorizontal, Newspaper, Plus, Settings, UserCircle, Users, X,
+  MoreHorizontal, Newspaper, Plus, Settings, ShieldCheck, UserCircle, Users, X,
 } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
+import { createClient } from "@/lib/supabase/client";
 
 const primary = [
   { label: "Home", href: "/app/community", icon: Home },
@@ -34,7 +35,27 @@ function isActive(pathname: string, href: string, exact = false) {
 export default function PortalNavigation() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [hasAdminWorkspace, setHasAdminWorkspace] = useState(false);
   const close = () => setMoreOpen(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadAdminAccess = async () => {
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const { data, error } = await supabase.from("org_memberships")
+          .select("id").eq("user_id", user.id).eq("status", "active")
+          .in("role", ["national_admin", "union_admin", "zone_admin", "campus_admin", "church_admin"]).limit(1);
+        if (active && !error && (data ?? []).length > 0) setHasAdminWorkspace(true);
+      } catch {
+        // Member navigation remains usable if the optional admin-switch lookup fails.
+      }
+    };
+    void loadAdminAccess();
+    return () => { active = false; };
+  }, []);
 
   return (
     <>
@@ -59,6 +80,7 @@ export default function PortalNavigation() {
         </nav>
         <div className="naas-nav-caption naas-nav-caption-spaced">YOUR ACCOUNT</div>
         <nav aria-label="Account navigation" className="naas-member-nav">
+          {hasAdminWorkspace && <Link href="/admin"><ShieldCheck size={18} strokeWidth={1.8}/><span>Administration workspace</span></Link>}
           {destinations.map(({ label, href, icon: Icon }) => (
             <Link key={href} href={href} aria-current={isActive(pathname, href) ? "page" : undefined}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
@@ -83,6 +105,7 @@ export default function PortalNavigation() {
           <section className="naas-mobile-sheet" role="dialog" aria-modal="true" aria-label="More member destinations" onClick={event => event.stopPropagation()}>
             <div className="naas-mobile-sheet-heading"><div><span>MEMBER WORKSPACE</span><h2>More destinations</h2></div><button type="button" onClick={close} aria-label="Close menu"><X size={20}/></button></div>
             <div className="naas-mobile-destination-grid">
+              {hasAdminWorkspace && <Link href="/admin" onClick={close}><ShieldCheck size={19}/><span>Administration workspace</span></Link>}
               {destinations.map(({ label, href, icon: Icon }) => (
                 <Link key={href} href={href} onClick={close} aria-current={isActive(pathname, href) ? "page" : undefined}>
                   <Icon size={19}/><span>{label}</span>
