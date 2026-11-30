@@ -246,3 +246,10 @@ Keep the active work queue current. Never silently remove an unfinished item; ma
 
 ### Operating rule
 Continue from this ledger and the cumulative branch. Do not create another branch, replay historical migrations, rewrite the 365/98 source registers, or change the 389-seat structure without explicit, documented approval.
+
+
+### Additional member-home consolidation (2026-11-30)
+- Confirmed that the member design's Community feed was implemented at `/app/community`, while `/app` still showed a separate overview dashboard and navigation exposed both Home and Community. This duplicated the main destination and did not match the approved design where the community feed is the member home.
+- Updated the shared member navigation so Home points to `/app/community`; removed the duplicate Community navigation item; kept Explore, Create, Updates and More as the mobile quick actions.
+- Changed `/app` to redirect to `/app/community` and removed the duplicate Overview link from the community header.
+- This aligns the route structure with the approved member workspace pattern. The new cumulative commit must pass a fresh Vercel build and public route smoke test before release.
