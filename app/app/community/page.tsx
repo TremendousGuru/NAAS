@@ -110,7 +110,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
   const feedError = postResult.error || membershipResult.error || organizationResult.error || profileResult.error;
   return (
     <main className="member-app portal-app-frame member-community-redesign"><PortalSideNav/><div className="portal-main-column">
-      <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><Link href="/app">Overview</Link></header>
+      <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><span>{user.email}</span></header>
       <div className="portal-dashboard directory-shell">
         <header className="directory-header">
           <Link href="/app" className="directory-back">← Member workspace</Link>
