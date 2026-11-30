@@ -11,9 +11,8 @@ import {
 import { signOut } from "@/app/auth/actions";
 
 const primary = [
-  { label: "Home", href: "/app", icon: Home, exact: true },
+  { label: "Home", href: "/app/community", icon: Home },
   { label: "Explore", href: "/app/directory", icon: Compass },
-  { label: "Community", href: "/app/community", icon: Users },
   { label: "Updates", href: "/app/notifications", icon: Bell },
 ] as const;
 
@@ -72,7 +71,7 @@ export default function PortalNavigation() {
       </aside>
 
       <nav className="naas-member-bottom-nav" aria-label="Member quick navigation">
-        <Link href="/app" aria-current={pathname === "/app" ? "page" : undefined}><Home size={20}/><span>Home</span></Link>
+        <Link href="/app/community" aria-current={pathname.startsWith("/app/community") ? "page" : undefined}><Home size={20}/><span>Home</span></Link>
         <Link href="/app/directory" aria-current={pathname.startsWith("/app/directory") ? "page" : undefined}><Compass size={20}/><span>Explore</span></Link>
         <Link href="/app/community#community-post-content" className="naas-member-create" aria-label="Create a community post"><Plus size={24}/></Link>
         <Link href="/app/notifications" aria-current={pathname === "/app/notifications" ? "page" : undefined}><Bell size={20}/><span>Updates</span></Link>
