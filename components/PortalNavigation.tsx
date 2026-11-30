@@ -72,8 +72,8 @@ export default function PortalNavigation() {
         </Link>
         <div className="naas-nav-caption">WORKSPACE</div>
         <nav aria-label="Member navigation" className="naas-member-nav">
-          {primary.map(({ label, href, icon: Icon, ...rest }) => (
-            <Link key={href} href={href} aria-current={isActive(pathname, href, "exact" in rest && rest.exact) ? "page" : undefined}>
+          {primary.map(({ label, href, icon: Icon }) => (
+            <Link key={href} href={href} aria-current={isActive(pathname, href) ? "page" : undefined}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
             </Link>
           ))}
