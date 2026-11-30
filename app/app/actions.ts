@@ -8,19 +8,19 @@ const NIGERIAN_STATES = new Set(["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi"
 
 export async function publishTextStatus(formData: FormData) {
   const content = String(formData.get("content") ?? "").trim().slice(0, 2000);
-  if (!content) redirect("/app?status=empty#statuses");
+  if (!content) redirect("/app/community?status=empty#statuses");
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
   const { data: profile, error: profileError } = await supabase
     .from("profiles").select("profile_completed").eq("id", user.id).maybeSingle();
-  if (profileError || !profile?.profile_completed) redirect("/app?status=profile-required#statuses");
+  if (profileError || !profile?.profile_completed) redirect("/app/community?status=profile-required#statuses");
   const { error } = await supabase.from("community_statuses").insert({
     author_user_id: user.id, author_org_id: null, content,
   });
-  if (error) redirect("/app?status=not-published#statuses");
-  revalidatePath("/app");
-  redirect("/app?status=published#statuses");
+  if (error) redirect("/app/community?status=not-published#statuses");
+  revalidatePath("/app/community");
+  redirect("/app/community?status=published#statuses");
 }
 
 export async function requestMembership(formData: FormData) {
