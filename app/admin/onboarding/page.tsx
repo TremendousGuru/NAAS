@@ -17,8 +17,8 @@ export default async function AdministratorOnboarding({searchParams}:{searchPara
  const params=await searchParams; const supabase=await createClient();
  const {data:{user},error:auth}=await supabase.auth.getUser(); if(auth||!user) redirect("/login");
  const [seatResult,requestResult,membershipResult]=await Promise.all([
-  supabase.from("org_admin_seats").select("id,org_id,approval_org_id,admin_role,status,username,org_units(name,org_type)").order("created_at"),
-  supabase.from("admin_appointment_requests").select("id,seat_id,nominee_name,nominee_email,status,created_at,reviewer_notes,org_admin_seats(admin_role,approval_org_id,org_units(name))").order("created_at",{ascending:false}).limit(100),
+  supabase.from("org_admin_seats").select("id,org_id,approval_org_id,admin_role,status,username,org_units!org_admin_seats_org_id_fkey(name,org_type)").order("created_at"),
+  supabase.from("admin_appointment_requests").select("id,seat_id,nominee_name,nominee_email,status,created_at,reviewer_notes,org_admin_seats(admin_role,approval_org_id,org_units!org_admin_seats_org_id_fkey(name))").order("created_at",{ascending:false}).limit(100),
   supabase.from("org_memberships").select("org_id,role").eq("user_id",user.id).eq("status","active")
  ]);
  const seats=(seatResult.data??[]) as unknown as Seat[];
