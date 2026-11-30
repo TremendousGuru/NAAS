@@ -191,3 +191,58 @@ Keep the active work queue current. Never silently remove an unfinished item; ma
 - The PR #11 SQL migration files were added to GitHub only. The PR description's follow-up migration version (00714) does not match the checked-in filename (00754); compare both against the live Supabase migration history before any deployment or replay. No database changes were made in this session.
 - The nomination RPC control-flow defect remains a separate live-database correction task. The exact forward-only SQL must be reviewed and separately approved before applying; the review-only proposal is not an applied fix.
 - Next: obtain Vercel consent; run CI/build on the cumulative branch using `naasconnect-tech`; verify RPC and seat workflows against read-only production state; present the forward-only SQL correction for approval before any Supabase write.
+
+
+---
+
+## 2026-11-30 — Full-system recovery and release verification session
+
+### Authoritative source and preservation
+- Continued on the existing `integration/naasconnect-cumulative` branch; no new branch created.
+- Cumulative baseline at session start: `ea0356217719ebc9af2e23837ef27b067d280f47`.
+- Current working head before this ledger update: `e1727b1a35b53d26691542f471208822c2a56813`.
+- No Supabase table data, institution records, seats, memberships, RLS policies, or migration history were modified in this session.
+
+### Live Supabase facts (read-only verification)
+- Approved institution directory: 365.
+- Pending institution verification queue: 98 (96 pending zonal review; 2 under zonal review).
+- Approved institutions missing Zone/Union mapping: 0.
+- Approved institutions without linked campus org unit: 0.
+- Duplicate campus org-unit links for approved institutions: 0.
+- Active org units: National 1, Union 3, Zone 20, Campus 365.
+- Administrator seats: 389 total (365 campus, 20 zone, 3 union, 1 national); 388 reserved, 1 active national, 0 pending appointments.
+- Profiles: 4 total, 3 completed/classified, 1 still without regional classification. Do not manually classify the incomplete account; classification must follow the member's completed profile workflow.
+- Active org memberships: 1 National Admin and 2 campus members; no active Union or Zone administrators yet.
+- Community data: 1 status, 2 posts, 0 events, 0 news articles, 0 notifications, 0 pending membership requests, 3 active memberships, 0 appointment requests. Empty UI states must not be filled with invented content.
+
+### Confirmed appointment defect and safe remediation boundary
+- Live `private.submit_admin_appointment(uuid,uuid)` contains the Union/Zone control-flow defect: eligibility tests are combined with the organization-type branches, causing valid Union/Zone nominees to fall through to the unsupported-seat exception.
+- Exact proposed correction remains in `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql`.
+- The correction preserves the existing hierarchy, approver check, verified-email check, completed-profile check, jurisdiction checks, seat lifecycle and grants. It changes only the function's branch structure.
+- This SQL is review-only and has NOT been applied. Per the owner's data-safety boundary, obtain explicit approval of this exact SQL before applying a production database migration.
+- Current RLS policy on `org_admin_seats` scopes visibility to administrators of the target or approval organization. `private.can_administer_org` recursively checks the active role in the organizational ancestry. The intended authority chain remains National→Union, Union→Zone, Zone→Campus.
+- Added protected server-side diagnostics to the nomination server action and administrator onboarding page so RPC, seat-query, request-query and authority-query failures are recorded without exposing database internals in the UI.
+
+### UI correction made
+- Restored the distinct NAAS emblem in the shared administration workspace header on desktop and mobile; preserved the NAASCONNECT member brand as a separate asset.
+- Added responsive alignment rules so the mobile admin emblem and label remain in one row.
+- Shared member navigation continues to use the approved Home / Explore / Create / Updates / More mobile shortcut pattern.
+
+### Vercel validation
+- Correct Vercel destination confirmed: team `tredex-texh`, project `naasconnect-tech`.
+- A preview build of commit `63d32a64073752fc5a22337be3a92ecbea6d898d` reached READY; its Next.js production compilation, type-check stage, static generation and route build completed.
+- A newer preview build is being run for the current recovery head `e1727b1a35b53d26691542f471208822c2a56813`; its final READY state must be recorded before declaring the release candidate build-verified.
+- Preview environment metadata includes Supabase public connection variables; the preview `NEXT_PUBLIC_SITE_URL` value still points to an older feature-branch URL and must be corrected to the approved stable project URL only after verifying the Supabase Auth redirect allowlist. Do not change it blindly.
+- No production promotion has been performed.
+
+### Outstanding acceptance items
+1. Obtain explicit approval for the exact review-only SQL above; apply through a new forward migration, then verify National→Union and Union→Zone nomination cases with real authenticated test identities.
+2. Confirm whether the single incomplete profile belongs to a real user who must finish their profile; do not fabricate profile or jurisdiction data.
+3. Complete authenticated browser testing of member and admin workspaces using owner-provided test sessions. Source build success alone does not prove login, RLS or interaction success.
+4. Verify the new cumulative preview's READY state and run the available public/mobile QA suite; the GitHub pre-deployment quality status must be checked separately from Vercel's build result.
+5. Verify Supabase Auth redirect allowlist and then align `NEXT_PUBLIC_SITE_URL` with the Tredex project URL for preview/production as appropriate.
+6. Enable Supabase leaked-password protection after confirming the chosen Auth policy; current security advisor reports it disabled.
+7. Promote only after the above critical acceptance items pass.
+
+### Operating rule
+Continue from this ledger and the cumulative branch. Do not create another branch, replay historical migrations, rewrite the 365/98 source registers, or change the 389-seat structure without explicit, documented approval.
