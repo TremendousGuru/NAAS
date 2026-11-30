@@ -120,7 +120,7 @@ begin
     p.id,
     coalesce(nullif(btrim(p.display_name), ''), 'NAAS member'),
     u.email,
-    case when v_target_type = 'campus' then t.name else null end
+    case when v_target_type = 'campus' then t.official_name else null end
   from public.profiles p
   join auth.users u on u.id = p.id
   left join public.org_units target on target.id = v_seat.org_id
