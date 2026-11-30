@@ -253,3 +253,11 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - Updated the shared member navigation so Home points to `/app/community`; removed the duplicate Community navigation item; kept Explore, Create, Updates and More as the mobile quick actions.
 - Changed `/app` to redirect to `/app/community` and removed the duplicate Overview link from the community header.
 - This aligns the route structure with the approved member workspace pattern. The new cumulative commit must pass a fresh Vercel build and public route smoke test before release.
+
+
+### Member access and navigation correction (2026-11-30)
+- Found that member sign-in explicitly rejected any account with an active administrator assignment. This contradicted the unified identity model: an administrator remains a member and must be able to use both workspaces.
+- Updated member sign-in to require the existing member profile only; active admin assignment no longer blocks member portal access. Admin access remains independently checked by the dedicated admin portal sign-in and server-side role/jurisdiction checks.
+- Updated member logo/home links to point directly to `/app/community`; removed the duplicate Community destination from the mobile More sheet. Home is the single canonical feed destination.
+- The member feed is now the canonical post-login landing page, including the 24-hour Stories strip and community feed; `/app` redirects there.
+- No data or database permissions were changed. Authenticated sign-in and role-switching still require a real browser test with owner-controlled accounts.
