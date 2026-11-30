@@ -61,7 +61,7 @@ export default async function EventsPage({searchParams}:{searchParams:Promise<{r
     "review-failed":"The event could not be reviewed within your current authority.",
   };
   return <main className="member-app portal-app-frame"><PortalSideNav/><div className="portal-main-column">
-    <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><Link href="/app">Overview</Link></header>
+    <header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span></header>
     <div className="portal-dashboard directory-shell">
       <header className="directory-header"><Link href="/app" className="directory-back">← Member workspace</Link><span className="directory-kicker">NAASCONNECT NIGERIA · COMMUNITY CALENDAR</span><h1>Events</h1><p>Discover programmes, campus gatherings, worship experiences, conferences and community activities across NAASCONNECT.</p><Link href="/app/community" className="directory-back">Community feed →</Link></header>
       {params.result&&<p className={["invalid","venue-required","meeting-link-required","membership-required","profile-required","not-authorized","cover-invalid","cover-upload-failed","not-created","registration-failed","review-invalid","review-failed"].includes(params.result)?"portal-inline-alert":"portal-inline-success"} role="status">{resultMessages[params.result]??"Event update: "+params.result.replaceAll("-"," ")}</p>}
