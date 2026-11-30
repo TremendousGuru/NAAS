@@ -84,11 +84,11 @@
 ## 5. Active work queue (ordered)
 
 ### P0 — Diagnose failed National Admin nomination
-- [ ] Inspect Supabase Postgres logs for the exact failed RPC invocation and timestamp.
-- [ ] Read-only inspect the selected seat: target organization, approval organization, role, status.
-- [ ] Read-only inspect the signed-in National administrator's active membership at the National approval organization.
-- [ ] Read-only inspect nominee profile completion, verified email, assigned Union/Zone and institution fields.
-- [ ] Identify the exact failing SQL predicate/error before changing code or data.
+- [x] Inspect Supabase Postgres logs. Three failed submissions were recorded around 2026-11-30 00:39–00:40 UTC.
+- [x] Read the live function definition and group all live seats by target organization type, role, approval organization type and status (read-only).
+- [x] Identify the exact control-flow defect: the UNION and ZONE branches combine the organization-type test with the *invalid nominee* predicate in the same IF/ELSIF chain. When a nominee is valid, that condition is false, execution continues through the ELSIF chain, and the ELSE incorrectly raises `This administrator seat type is not supported by this appointment workflow`. The campus branch is structured differently and does not have this specific fall-through.
+- [x] Prepare exact corrected function SQL as review-only documentation at `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql`.
+- [ ] Apply no database fix until the owner approves the exact SQL.
 - [ ] Improve server-side observability so future RPC failures retain actionable error context in protected logs while the user-facing message remains safe.
 - [ ] Verify with the same authorized National account and an eligible test nominee; do not create/activate appointments without owner direction.
 
@@ -113,9 +113,13 @@
 - Retrieved the prior owner instructions for shared workspace design and mobile navigation.
 - Confirmed PR #9 contains the approved Community/National Admin visual refresh, PR #10 contains the shared workspace navigation, and PR #11 is based on a different integration branch. This explains why the member workspace may still be showing the older design.
 - Inspected PR #11 nomination action, nominee picker, onboarding page and migration SQL. Confirmed the UI currently hides the underlying RPC error behind a generic failure message.
-- Recorded the user-reported nomination failure as an open defect; the database cause has not yet been established.
-- No application code, production database data/schema, migration history, role assignment, invitation or deployment was changed as part of this ledger entry.
-- Next: inspect read-only Supabase logs and data to identify the exact nomination failure; then reconcile the approved workspace UI branches.
+- Confirmed the production error from Postgres logs: `This administrator seat type is not supported by this appointment workflow` (three events at 00:39:02, 00:39:40 and 00:40:55 UTC).
+- Read the live `private.submit_admin_appointment(uuid,uuid)` definition. The valid Union/Zone nominee path falls through to the unsupported-seat ELSE due to the IF/ELSIF predicate structure. This is a confirmed logic bug, not evidence of missing National authority or an unreserved seat.
+- Read-only seat inventory shows 389 seats: 365 reserved Campus seats (approval type Zone), 1 active National seat, 3 reserved Union seats (approval type National), and 20 reserved Zone seats (approval type Union).
+- Created review-only SQL proposal `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql` on this branch. It branches by seat organization type first, then validates nominee eligibility within each branch. It preserves the authorization checks, security-definer/private-schema boundary, grants, approval chain and seat status transition.
+- No production database function/schema/data/migration was changed. No nomination, appointment, invitation or role was created. No deployment was triggered by this investigation.
+- Ledger commit: `acb85ad1fcc32cc97e66478b2f2acf086cd4218e`; SQL proposal commit: `4bc002753d9c7c6bde5c414f3fa0fb2caab7118b`.
+- Next: owner reviews/approves the exact SQL proposal; separately, reconcile PR #9/#10 workspace design into the active integration branch.
 
 ## 7. Update protocol
 
