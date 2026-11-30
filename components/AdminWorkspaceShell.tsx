@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -48,11 +49,11 @@ export default function AdminWorkspaceShell({ assignments, children }: { assignm
   return (
     <div className="naas-admin-shell">
       <header className="naas-admin-mobile-header">
-        <Link href={overview}><span>NAASCONNECT</span><small>ADMINISTRATION</small></Link>
+        <Link href={overview} className="naas-admin-mobile-brand"><Image src="/brand/naas-logo.png" alt="NAAS emblem" width={38} height={38} priority/><span>NAAS</span><small>ADMINISTRATION</small></Link>
         
       </header>
       <aside className="naas-admin-sidebar">
-        <Link href={overview} className="naas-admin-brand"><span>NAASCONNECT</span><small>ADMINISTRATION</small></Link>
+        <Link href={overview} className="naas-admin-brand"><Image src="/brand/naas-logo.png" alt="NAAS emblem" width={44} height={44} priority/><span>NAAS</span><small>ADMINISTRATION</small></Link>
         <div className="naas-admin-context"><span>ACTIVE AUTHORITY</span><b>{preferred ? roleLabel[preferred.role] : "Administrator"} workspace</b><small>{preferred?.orgName ?? "Verified assignments"}</small></div>
         <nav aria-label="Administration navigation">
           <span className="naas-admin-nav-label">WORKSPACE</span>
