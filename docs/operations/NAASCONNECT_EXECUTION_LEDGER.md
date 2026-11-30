@@ -180,3 +180,14 @@ Keep the active work queue current. Never silently remove an unfinished item; ma
 - PR #11 is now superseded by the cumulative branch integration. No branch was deleted or force-pushed. The source feature branch remains preserved.
 - Current commits from reconciliation: action handler `6ad7ed76d5d40445316d2ee4e8f9823eb57b5f8a`; onboarding page `de278fce392fc90bb2917a8328c7c66faf70ad83`; picker `f2ac49f8c2619992fdfa1c6d0089128263e93bf`; migration/docs additions follow these commits.
 - Next: close superseded PR #11, run CI/build on the cumulative head, check the 389-seat workflow for TypeScript/SQL interface consistency, verify migration history read-only, and deploy only after the new Vercel team authorization is completed.
+
+
+### 2026-11-30 — Post-reconciliation checks
+- PR #11 is closed as superseded (not merged); its source branch remains available. Its implementation has been reconciled into the cumulative branch without a merge commit or force-push.
+- Latest recorded reconciliation commit: `f15d1fc892fb95d55bc81c89385f34803c43278d`.
+- GitHub combined status for that commit: legacy Vercel contexts `naasconnect` and `naasconnect-nigeria` report build-rate-limit failures; `naasconnect/predeploy-quality-gate` remains pending. These do not establish a successful build for the requested `naasconnect-tech` project. No deployment to either legacy project is authorized as a substitute.
+- The current GitHub connector has not yet run a successful Next.js build or authenticated browser test on this exact cumulative head. Do not mark the UI/nominations flow production-verified until those checks pass.
+- Vercel team authorization remains user-action-required. After approval, inspect the `naasconnect-tech` project configuration, then trigger a deployment from this cumulative branch/verified commit.
+- The PR #11 SQL migration files were added to GitHub only. The PR description's follow-up migration version (00714) does not match the checked-in filename (00754); compare both against the live Supabase migration history before any deployment or replay. No database changes were made in this session.
+- The nomination RPC control-flow defect remains a separate live-database correction task. The exact forward-only SQL must be reviewed and separately approved before applying; the review-only proposal is not an applied fix.
+- Next: obtain Vercel consent; run CI/build on the cumulative branch using `naasconnect-tech`; verify RPC and seat workflows against read-only production state; present the forward-only SQL correction for approval before any Supabase write.
