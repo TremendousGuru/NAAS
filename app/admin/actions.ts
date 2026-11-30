@@ -174,7 +174,14 @@ export async function submitAdminAppointment(formData: FormData) {
   const { error } = await supabase.rpc("submit_admin_appointment", {
     p_seat_id: seatId, p_nominee_user_id: nomineeUserId,
   });
-  if (error) redirect("/admin/onboarding?result=submit-failed");
+  if (error) {
+    // Protected server logs retain the database cause; the browser receives only a safe status.
+    console.error("[NAASCONNECT] submit_admin_appointment failed", {
+      actorId: user.id, seatId, nomineeUserId,
+      code: error.code, message: error.message, details: error.details, hint: error.hint,
+    });
+    redirect("/admin/onboarding?result=submit-failed");
+  }
   revalidatePath("/admin/onboarding");
   redirect("/admin/onboarding?result=submitted");
 }
