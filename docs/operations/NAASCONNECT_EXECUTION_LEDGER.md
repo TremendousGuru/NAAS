@@ -4,7 +4,7 @@
 
 **Product baseline:** NAASCONNECT Nigeria V1.0  
 **Repository:** https://github.com/TremendousGuru/NAAS  
-**Current implementation branch (30 Nov 2026):** `feature/naasconnect-389-admin-seat-governance`  
+**Current implementation branch (30 Nov 2026):** `feature/naasconnect-389-admin-seat-governance` (temporary working branch; do not treat as the permanent integration target)  
 **Current implementation PR:** [#11 — 389-seat governance and existing-member admin nomination](https://github.com/TremendousGuru/NAAS/pull/11)  
 **Current integration base:** `integration/naasconnect-safe-integration-20261129` at `be93f577d78c56a80230fc23ac5b61907a71e2bc`
 
@@ -20,6 +20,10 @@
 8. Do not replace approved NAASCONNECT/Adventist assets or alter established product naming without approval.
 9. Do not merge, promote to production, or claim deployment success without checking the exact commit, build/deployment status and required smoke tests.
 10. At the start of each work session, read this ledger and the current open PR/branch state. At the end, append the work performed, exact files/commit, evidence, unresolved items and next action.
+11. **Single cumulative branch policy (owner-approved 30 Nov 2026):** Maintain one authoritative integration branch containing every approved and verified feature, setup, migration source, asset and instruction. Before creating any feature branch, branch from the latest authoritative integration commit. Do not create a parallel branch from an old base. Merge completed work back through a reviewed PR and update the authoritative branch pointer in this ledger. A branch is not authoritative merely because it has the newest commit.
+12. **No-loss integration policy:** Before integrating branches, compare ancestry and file-level changes, identify missing commits/assets/migrations and overlapping files, and make a backup/tag or preserve the source refs. Integrate in dependency order; resolve conflicts by preserving both required behaviors, not by blindly choosing ours/theirs. Run repository quality gates and verify exact deployed commit before promoting. Never delete source branches until their changes are confirmed present in the authoritative branch and deployment.
+13. **Database safety:** Git branch consolidation must not reset, reseed, or replay Supabase migrations. Treat already-applied migrations as immutable history; add only forward corrective migrations. Take/verify a data backup where supported before any destructive database operation. Never use Git history reconciliation as a reason to alter live data.
+14. **Deployment target:** The intended Vercel destination is team **Tredex-Texh**, project **naasconnect-tech**. Do not deploy to the legacy `naasconnect` or `naasconnect-nigeria` projects as a substitute. Verify team/project identity and deployment commit before reporting success.
 
 ## 2. Approved workspace design instructions
 
@@ -38,7 +42,7 @@
 **Implementation evidence and branch reconciliation:**
 - PR #9, `feature/naasconnect-workspace-ui` at `918cd463728ad003825ac7906bbabae27e4b5c31`, contains the forest-green/gold Community refresh, 24-hour stories strip, desktop feed/right rail and National Admin redesign. PR #9 remains open; its base is `feature/naasconnect-institution-affiliation`.
 - PR #10, merged at `03043e4ced2d9d8ab3ad9c0cb74f02707cb30c75`, adds the shared member/admin navigation and responsive shell. Its base is `feature/naasconnect-workspace-ui`, and its head was `feature/naasconnect-unified-workspace-system`.
-- Current PR #11 is based on `integration/naasconnect-safe-integration-20261129`, not PR #9's workspace-design branch. The integration base is an ancestor of PR #9's workspace branch, but the active 389-seat branch and the unified-workspace branch have diverged (22 commits on the 389 branch versus 129 on the unified-workspace branch at comparison time). The unified-workspace branch contains the 129-commit UI/feature line, including PR #9 and PR #10. Therefore PR #11's presence of a shared shell does **not** prove that the PR #9 Community/National Admin visual refresh is integrated. Reconcile the branches with an explicit merge/rebase plan and inspect overlapping admin, member, navigation, CSS and migration files before changing the active PR base.
+- Current branch graph (30 Nov 2026, rechecked): PR #8 head `feature/naasconnect-institution-affiliation` is based on `main`; PR #9 head `feature/naasconnect-workspace-ui` is 17 commits ahead of PR #8 head; PR #11 head `feature/naasconnect-389-admin-seat-governance` is 23 commits ahead of `integration/naasconnect-safe-integration-20261129` but 113 commits behind PR #8 head, with a shared merge base at `be93f577d78c56a80230fc23ac5b61907a71e2bc`. PR #11 changes overlap with the workspace branch in `app/admin/actions.ts`, `app/admin/layout.tsx`, `app/admin/onboarding/page.tsx`, `app/layout.tsx`, `app/workspace-system.css`, and `components/AdminWorkspaceShell.tsx`, so a blind merge or base retarget is unsafe. PR #8 and #9 represent the cumulative institution/community + UI line; PR #11 contains the 389-seat nominee work and its migrations. Integrate PR #8 → PR #9 → PR #11 (or an equivalent reviewed cumulative branch), preserving main's 8 newer commits and inspecting all overlaps. PR #5, #4 and #2 are historical lines whose functionality must be verified in the cumulative result; do not merge them blindly.
 - **Open defect:** Member workspace still displays the older interface in the user's live test. This is not accepted as complete. Reconcile PR #9's approved visual work and PR #10's shared navigation into the active integration path without losing the later Batch 2C/2D, institution directory, authentication, intro, or 389-seat work. Inspect diffs and resolve conflicts deliberately; do not merge stale branches wholesale.
 
 ## 3. 389 administrator-seat and nomination governance
@@ -88,12 +92,13 @@
 - [x] Read the live function definition and group all live seats by target organization type, role, approval organization type and status (read-only).
 - [x] Identify the exact control-flow defect: the UNION and ZONE branches combine the organization-type test with the *invalid nominee* predicate in the same IF/ELSIF chain. When a nominee is valid, that condition is false, execution continues through the ELSIF chain, and the ELSE incorrectly raises `This administrator seat type is not supported by this appointment workflow`. The campus branch is structured differently and does not have this specific fall-through.
 - [x] Prepare exact corrected function SQL as review-only documentation at `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql`.
-- [ ] Apply no database fix until the owner approves the exact SQL.
+- [x] Owner approved all necessary work and explicitly authorized the nomination correction and safe project recovery on 30 Nov 2026. Apply only a forward migration after preserving the exact proposed SQL and checking the active database migration history.
 - [ ] Improve server-side observability so future RPC failures retain actionable error context in protected logs while the user-facing message remains safe.
 - [ ] Verify with the same authorized National account and an eligible test nominee; do not create/activate appointments without owner direction.
 
 ### P0 — Restore the approved UI across the member workspace
-- [ ] Compare PR #9, PR #10 and PR #11 ancestry and changed files.
+- [x] Compare PR #8, PR #9 and PR #11 ancestry and changed files; identified six overlapping admin/layout/CSS files requiring deliberate reconciliation.
+- [ ] Integrate PR #8, then PR #9, then the 389-seat work into one cumulative authoritative branch; preserve the 8 newer main commits and audit historical PR #2/#4/#5 functionality before retiring any branch.
 - [ ] Integrate the Community visual reference into the active member workspace, not only the Community route.
 - [ ] Ensure all member pages use the shared shell and approved navigation; preserve Home/Explore/Create/Updates/More mobile shortcuts.
 - [ ] Ensure the National Admin visual reference and shared responsive admin navigation remain consistent across admin subpages.
@@ -135,3 +140,13 @@ For every future task, add a dated journal entry with:
 - Remaining defects, risks and the single next action.
 
 Keep the active work queue current. Never silently remove an unfinished item; mark it complete only with evidence, or mark it blocked/deferred with the reason.
+
+
+### 2026-11-30 — Owner-approved cumulative branch and no-loss policy
+- Owner explicitly directed that all feature branches be consolidated into one cumulative authoritative branch and that future branches must inherit the latest integrated state; owner authorized necessary corrective work provided data, existing features and prior updates are not lost.
+- Added permanent rules 11–14 above: one authoritative branch, no-loss branch integration, immutable/forward-only Supabase migration policy, and mandatory deployment target Tredex-Texh / `naasconnect-tech`.
+- Rechecked open PR graph and exact ancestry: PR #8 → PR #9 is the cumulative application/UI sequence; PR #11 is a diverged 389-seat change set based on an older safe-integration commit. Six overlapping admin/layout/CSS files require deliberate conflict resolution. Do not merge PR #11 blindly or simply change its base.
+- GitHub quality gate status is SUCCESS for PR #8 head `f863d4c`, PR #9 head `918cd46`, and PR #11 head `6017aea`. However, Vercel checks include legacy project/build-rate-limit failures on PR #8/#9; PR #11 has READY checks for legacy `naasconnect` and `naasconnect-nigeria`, not verified evidence for the requested `naasconnect-tech` project.
+- Vercel API access to the Tredex-Texh team could not be verified with the current team scope; an authorization request using the error-reported team ID returned Team not found. Do not substitute a different team/project. Discover the exact connected project/team context before deployment.
+- No branch was merged, deleted, rebased or force-pushed in this session. No Supabase data/schema was changed. Existing branches and PRs remain preserved while the integration sequence is prepared.
+- Next action: obtain the exact Vercel team authorization context and perform the controlled PR #8 → PR #9 → PR #11 cumulative integration with CI/preview gates.
