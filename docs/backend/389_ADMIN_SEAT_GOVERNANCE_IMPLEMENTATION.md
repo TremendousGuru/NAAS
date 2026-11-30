@@ -27,7 +27,7 @@ This confirms the intended 389 total is achieved by adding 365 seats to the exis
 
 ## Database migration applied — 30 November 2026
 
-The owner approved the exact SQL and it was applied successfully to the connected Supabase production project as migration `20261130000713_naasconnect_389_admin_seat_and_member_nomination`. The identical SQL is committed at `supabase/migrations/20261130000713_naasconnect_389_admin_seat_and_member_nomination.sql`. A follow-up migration `20261130000714_fix_admin_nominee_candidate_rpc_return_types` corrected PostgreSQL's `varchar` to `text` return-type mismatch discovered during an authenticated RPC test; it is committed at `supabase/migrations/20261130000714_fix_admin_nominee_candidate_rpc_return_types.sql`.
+The owner approved the exact SQL and it was applied successfully to the connected Supabase production project as migration `20261130000713_naasconnect_389_admin_seat_and_member_nomination`. The identical SQL is committed at `supabase/migrations/20261130000713_naasconnect_389_admin_seat_and_member_nomination.sql`. A follow-up migration `20261130000754_fix_admin_nominee_candidate_rpc_return_types` corrected PostgreSQL's `varchar` to `text` return-type mismatch discovered during an authenticated RPC test; it is committed at `supabase/migrations/20261130000754_fix_admin_nominee_candidate_rpc_return_types.sql`.
 
 Post-migration verification passed after the follow-up RPC fix: 389 total seats; 1 National, 3 Union, 20 Zone and 365 Campus; all 365 campus seats are `reserved`; no campus seat has been activated or assigned; both new RPC signatures and the nominee account reference exist.
 
