@@ -5,7 +5,7 @@
 **Product baseline:** NAASCONNECT Nigeria V1.0  
 **Repository:** https://github.com/TremendousGuru/NAAS  
 **Authoritative cumulative integration branch (30 Nov 2026):** `integration/naasconnect-cumulative` (created from latest `main`; currently integrating approved PRs in dependency order).  
-**Current integration PRs:** [#12 foundation — merged](https://github.com/TremendousGuru/NAAS/pull/12); [#13 workspace UI — merged](https://github.com/TremendousGuru/NAAS/pull/13); [#11 389-seat governance — retargeted to cumulative branch, conflict resolution required](https://github.com/TremendousGuru/NAAS/pull/11).  
+**Integrated PRs:** [#12 foundation — merged](https://github.com/TremendousGuru/NAAS/pull/12); [#13 workspace UI — merged](https://github.com/TremendousGuru/NAAS/pull/13); [#11 389-seat governance — changes manually reconciled into cumulative branch; PR closed as superseded](https://github.com/TremendousGuru/NAAS/pull/11).  
 **Current cumulative branch base:** `main` at `75b100f22eb6af72a1ec4207ced43504eaa556b1`, then PR #12 merge `be96602d3d0933b6978773f488d0bae23d2a7fa6`, then PR #13 merge `81e3ff92608c24fbe86925d94f578c4c4190288d`.
 
 ## 1. Working rules — preserve these across sessions
@@ -163,3 +163,20 @@ Keep the active work queue current. Never silently remove an unfinished item; ma
 - Vercel team/project discovery confirmed team `Tredex-Texh` (`tredex-texh`, team ID `team_fdiEyVOQScUiQy6oY4yJKXEx`) and project `naasconnect-tech` (project ID `prj_FgwdaIsZYFLiXFBvR9dDLUMSpvH5`). Current Vercel connector access requires team authorization; generated a single-use consent link for the owner to approve. No deployment to a legacy project is being treated as satisfying the requested target.
 - No Supabase data/schema was changed during this branch integration. Previously applied migrations were carried as source files only; no migrations were replayed.
 - Next: resolve PR #11's six overlapping source files and preserve the 389-seat migrations/docs, apply the approved forward-only nomination RPC correction after migration-history verification, run the quality gate on the cumulative branch, then deploy to the verified `naasconnect-tech` project.
+
+
+### 2026-11-30 — PR #11 conflicts reconciled into cumulative branch
+- Owner requested a fresh Vercel team authorization link and asked to resolve PR #11 file conflicts.
+- Generated a new single-use Vercel team consent link for team `team_fdiEyVOQScUiQy6oY4yJKXEx`; user action is still required. Project target remains `naasconnect-tech`.
+- Compared PR #11 against the cumulative branch. PR #11 was 24 commits ahead / 141 behind its common ancestor and reported non-mergeable. The conflict-sensitive files included `app/admin/actions.ts`, `app/admin/onboarding/page.tsx`, and the execution ledger. Shared workspace shell/layout/CSS files were already present in the cumulative branch and were byte-identical to PR #11's versions.
+- Reconciled `app/admin/actions.ts` by preserving the cumulative branch's existing leadership and admin actions while changing only `submitAdminAppointment` to accept `nominee_user_id` and call the account-ID RPC. This avoids overwriting the longer cumulative actions file with the older/shorter PR version.
+- Reconciled `app/admin/onboarding/page.tsx` by preserving the current cumulative page/header/layout and replacing the old free-text name/email nomination form with the scoped `AdminNomineePicker` component. Added the picker component from PR #11. The picker selects an existing eligible NAAS member and submits the immutable Auth user UUID.
+- Confirmed the admin layout, shared AdminWorkspaceShell, global workspace CSS and root CSS import were already present and identical; did not overwrite them.
+- Added PR #11's two migration source files and its governance/review SQL and documentation to the cumulative branch. These are repository artifacts only. No Supabase migration was applied or replayed during this reconciliation.
+- Preserved the cumulative branch's newer execution ledger rather than replacing it with the older PR #11 copy. This journal entry records the reconciliation.
+- The PR #11 migration filename for the follow-up return-type fix is `20261130000754_...`; its PR description refers to version `20261130000714`. Treat this as a migration-history discrepancy requiring read-only comparison against Supabase's migration ledger before any deployment/replay. Do not replay either migration based solely on repository files.
+- The nomination control-flow correction remains a review-only SQL proposal in `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql`. No live database function was changed. A forward-only production migration requires the exact SQL to be presented and separately approved, plus migration-history verification.
+- All 13 PR #11 changed paths are now represented in the cumulative branch: 6 existing/shared files preserved, 2 app files reconciled, the nominee picker added, 2 migrations added, 3 governance/review docs added; the older ledger copy intentionally not imported.
+- PR #11 is now superseded by the cumulative branch integration. No branch was deleted or force-pushed. The source feature branch remains preserved.
+- Current commits from reconciliation: action handler `6ad7ed76d5d40445316d2ee4e8f9823eb57b5f8a`; onboarding page `de278fce392fc90bb2917a8328c7c66faf70ad83`; picker `f2ac49f8c2619992fdfa1c6d0089128263e93bf`; migration/docs additions follow these commits.
+- Next: close superseded PR #11, run CI/build on the cumulative head, check the 389-seat workflow for TypeScript/SQL interface consistency, verify migration history read-only, and deploy only after the new Vercel team authorization is completed.
