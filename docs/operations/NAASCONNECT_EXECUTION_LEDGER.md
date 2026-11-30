@@ -1,0 +1,132 @@
+# NAASCONNECT Execution Ledger
+
+**Purpose:** Persistent working record for owner instructions, approved decisions, implementation actions, verification evidence, defects, and next steps. Update this file whenever work is started, changed, verified, blocked, or handed off. Do not rely on chat history as the only record.
+
+**Product baseline:** NAASCONNECT Nigeria V1.0  
+**Repository:** https://github.com/TremendousGuru/NAAS  
+**Current implementation branch (30 Nov 2026):** `feature/naasconnect-389-admin-seat-governance`  
+**Current implementation PR:** [#11 — 389-seat governance and existing-member admin nomination](https://github.com/TremendousGuru/NAAS/pull/11)  
+**Current integration base:** `integration/naasconnect-safe-integration-20261129` at `be93f577d78c56a80230fc23ac5b61907a71e2bc`
+
+## 1. Working rules — preserve these across sessions
+
+1. The product name is **NAASCONNECT** (N-A-A-S-C-O-N-N-E-C-T). Never write NASCONNECT.
+2. GitHub is the source of truth for application code and project documentation. Supabase is the source of truth for live database structure/data. Vercel is the deployment/runtime evidence.
+3. Before changing an existing feature, inspect the current branch, related PRs, prior approved instructions, and existing implementation. Do not assume a previous PR or branch is already integrated.
+4. Keep a clear distinction between **requested**, **approved**, **implemented**, **committed**, **deployed**, and **verified**. Never mark work complete based on code presence alone.
+5. Preserve the existing backend behavior, Supabase queries, authorization, RLS, roles, jurisdiction and data unless a separately reviewed and approved change explicitly requires otherwise.
+6. No Supabase schema/data/migration writes without presenting the exact SQL/change and security implications and obtaining the owner's explicit approval. Previously approved/applied changes are recorded in the relevant entry below; that is not blanket permission for future writes.
+7. Do not invent organizations, memberships, people, approval records, or successful test results. Distinguish real data from placeholders and empty states.
+8. Do not replace approved NAASCONNECT/Adventist assets or alter established product naming without approval.
+9. Do not merge, promote to production, or claim deployment success without checking the exact commit, build/deployment status and required smoke tests.
+10. At the start of each work session, read this ledger and the current open PR/branch state. At the end, append the work performed, exact files/commit, evidence, unresolved items and next action.
+
+## 2. Approved workspace design instructions
+
+**Owner instruction (29 Nov 2026):** Apply the newly implemented design pattern consistently across all member-workspace and National Admin pages. Simplify navigation, remove repeated menus/links, place UI elements and icons consistently, and use responsive relative dimensions. Audit before implementation. Preserve the existing backend.
+
+**Approved visual references and scope:**
+- The **Community workspace** is the visual reference for member pages.
+- The **National Admin workspace** is the visual reference for administrator pages.
+- Use one shared shell/navigation system per workspace; do not reintroduce independent page-level navigation or duplicate menus.
+- Preserve all existing Supabase queries, authorization, RLS, role scopes, workflow behavior and data semantics while applying the UI.
+- Member mobile bottom shortcuts must remain: **Home, Explore, Create, Updates, More**. The More destination sheet contains secondary destinations including Community, membership, directories, events, news, resources and settings.
+- Apply the same responsive mobile-navigation approach to administration pages, with role-appropriate destinations. Desktop administration uses one persistent sidebar.
+- Use consistent Lucide icons, fluid/responsive dimensions, safe-area-aware mobile navigation and no narrow-screen horizontal overflow.
+- The approved Community page is a reference, not permission to redesign or remove its functional workflows.
+
+**Implementation evidence and branch reconciliation:**
+- PR #9, `feature/naasconnect-workspace-ui` at `918cd463728ad003825ac7906bbabae27e4b5c31`, contains the forest-green/gold Community refresh, 24-hour stories strip, desktop feed/right rail and National Admin redesign. PR #9 remains open; its base is `feature/naasconnect-institution-affiliation`.
+- PR #10, merged at `03043e4ced2d9d8ab3ad9c0cb74f02707cb30c75`, adds the shared member/admin navigation and responsive shell. Its base is `feature/naasconnect-workspace-ui`, and its head was `feature/naasconnect-unified-workspace-system`.
+- Current PR #11 is based on `integration/naasconnect-safe-integration-20261129`, not PR #9's workspace-design branch. Therefore PR #11's presence of a shared shell does **not** prove that the PR #9 Community/National Admin visual refresh is integrated.
+- **Open defect:** Member workspace still displays the older interface in the user's live test. This is not accepted as complete. Reconcile PR #9's approved visual work and PR #10's shared navigation into the active integration path without losing the later Batch 2C/2D, institution directory, authentication, intro, or 389-seat work. Inspect diffs and resolve conflicts deliberately; do not merge stale branches wholesale.
+
+## 3. 389 administrator-seat and nomination governance
+
+**Owner-approved scope:** Preserve the 24 existing National/Union/Zone seats and add 365 reserved Campus seats, for 389 total:
+- 1 National
+- 3 Union
+- 20 Zone
+- 365 Campus
+
+**Approval chain:**
+- National authority approves Union appointments.
+- Union authority approves Zone appointments.
+- Zone authority approves Campus/institution appointments.
+- A nomination does not itself grant administrator access. Approval, secure invitation, nominee acceptance and personal credential setup remain separate steps.
+- Existing NAAS member accounts may be nominated; candidates must have a completed profile, verified email and membership/geographic/institution eligibility matching the seat.
+- Do not create duplicate Auth accounts or issue shared/default passwords.
+
+**Applied database work recorded by PR #11 (30 Nov 2026):**
+- Migration `20261130000713_naasconnect_389_admin_seat_and_member_nomination` added the 365 campus seats, nominee account reference and scoped candidate/nomination RPCs.
+- Follow-up migration `20261130000754_fix_admin_nominee_candidate_rpc_return_types` corrected a PostgreSQL varchar/text return-type mismatch in the candidate RPC.
+- PR #11 reports post-migration verification: 389 total seats; 1 National, 3 Union, 20 Zone, 365 Campus; all 365 Campus seats reserved, none activated or assigned.
+- The candidate RPC was authenticated-tested after the return-type correction. PR #11 reports zero eligible profiles for the selected Union at that test time because no completed profiles were classified in that Union's jurisdiction.
+- No new administrator accounts, passwords, invitations or active appointments were created by this seat-provisioning work.
+- The existing Supabase leaked-password-protection warning remains an operational follow-up; do not represent it as fixed.
+
+**Current user-reported defect (30 Nov 2026):**
+- From the National Admin onboarding interface, submitting a selected nominee returns: “The nomination could not be submitted. Confirm your authority and that the seat is still reserved”.
+- In `app/admin/actions.ts`, `submitAdminAppointment` currently maps every RPC error to `result=submit-failed`, hiding the actual database error from the UI.
+- The UI uses `get_admin_appointment_candidates(p_seat_id)` and submits `submit_admin_appointment(p_seat_id, p_nominee_user_id)`.
+- The SQL RPC checks seat status, target/approver hierarchy, active administrator membership at the approval organization, nominee verified email, completed profile, and assigned Union/Zone/institution eligibility.
+- **Not yet diagnosed:** the exact RPC/database error for the user's failed submission. Do not guess that it is an authority or reserved-seat problem. Inspect Supabase logs and the relevant seat, authority membership and nominee profile using read-only queries first. Improve safe server-side error observability (without exposing sensitive database details to end users), then fix the demonstrated cause.
+- Do not alter the 389-seat counts, authority chain, RLS, or production schema while diagnosing. Any further database change requires a separate SQL/security review and explicit owner approval.
+
+## 4. Current PR and deployment state
+
+- PR #11: open draft; head branch `feature/naasconnect-389-admin-seat-governance`; head commit `c8dc886410d2b86ca034db2438fac73a90cecfdd`; base branch `integration/naasconnect-safe-integration-20261129`.
+- GitHub combined status for PR #11 head was reported successful for the Vercel checks and `naasconnect/predeploy-quality-gate` at the time of this ledger creation.
+- PR #11 describes the requested Vercel team/project as `Tredex-Texh / naasconnect-tech`. Verify the exact current deployment URL and READY status before asking the owner to test or calling it deployed.
+- PR #9 remains open and contains the workspace visual redesign; PR #10 is merged into the workspace UI branch, not automatically into PR #11's integration base.
+- No merge to `main` or production promotion is implied by the successful PR #11 checks.
+
+## 5. Active work queue (ordered)
+
+### P0 — Diagnose failed National Admin nomination
+- [ ] Inspect Supabase Postgres logs for the exact failed RPC invocation and timestamp.
+- [ ] Read-only inspect the selected seat: target organization, approval organization, role, status.
+- [ ] Read-only inspect the signed-in National administrator's active membership at the National approval organization.
+- [ ] Read-only inspect nominee profile completion, verified email, assigned Union/Zone and institution fields.
+- [ ] Identify the exact failing SQL predicate/error before changing code or data.
+- [ ] Improve server-side observability so future RPC failures retain actionable error context in protected logs while the user-facing message remains safe.
+- [ ] Verify with the same authorized National account and an eligible test nominee; do not create/activate appointments without owner direction.
+
+### P0 — Restore the approved UI across the member workspace
+- [ ] Compare PR #9, PR #10 and PR #11 ancestry and changed files.
+- [ ] Integrate the Community visual reference into the active member workspace, not only the Community route.
+- [ ] Ensure all member pages use the shared shell and approved navigation; preserve Home/Explore/Create/Updates/More mobile shortcuts.
+- [ ] Ensure the National Admin visual reference and shared responsive admin navigation remain consistent across admin subpages.
+- [ ] Preserve current Batch 2C/2D, 365 institution records, 98 pending-verification records as a separate section, authentication, intro and 389-seat work.
+- [ ] Run build/type checks and responsive/browser checks on the exact integrated commit; then verify the preview.
+
+### P1 — Release and governance checks
+- [ ] Verify preview deployment URL and READY state for the exact commit.
+- [ ] Perform authenticated member visual/interaction smoke tests on mobile and desktop.
+- [ ] Perform National Admin nomination/approval/invitation checks with controlled accounts; Union/Zone tests remain pending where no active administrators exist.
+- [ ] Confirm all 98 imported pending-verification institutions remain separate from the 365 approved institutions and grouped by state/Zone as instructed.
+- [ ] Keep the production migration-preservation restrictions and backup gates documented in the V1.0 dossier.
+
+## 6. Work-session journal
+
+### 2026-11-30 — Ledger initialized from recovered project instructions and GitHub evidence
+- Retrieved the prior owner instructions for shared workspace design and mobile navigation.
+- Confirmed PR #9 contains the approved Community/National Admin visual refresh, PR #10 contains the shared workspace navigation, and PR #11 is based on a different integration branch. This explains why the member workspace may still be showing the older design.
+- Inspected PR #11 nomination action, nominee picker, onboarding page and migration SQL. Confirmed the UI currently hides the underlying RPC error behind a generic failure message.
+- Recorded the user-reported nomination failure as an open defect; the database cause has not yet been established.
+- No application code, production database data/schema, migration history, role assignment, invitation or deployment was changed as part of this ledger entry.
+- Next: inspect read-only Supabase logs and data to identify the exact nomination failure; then reconcile the approved workspace UI branches.
+
+## 7. Update protocol
+
+For every future task, add a dated journal entry with:
+- Owner instruction / approval (quote only the operative decision, not unnecessary conversation).
+- Branch, base branch and starting commit.
+- Files/components/database objects touched.
+- Exact implementation and rationale.
+- Database writes/migrations, if any, with approval and verification evidence.
+- Tests run and exact results; distinguish automated checks from authenticated/manual browser tests.
+- Commit SHA, PR and deployment URL/status.
+- Remaining defects, risks and the single next action.
+
+Keep the active work queue current. Never silently remove an unfinished item; mark it complete only with evidence, or mark it blocked/deferred with the reason.
