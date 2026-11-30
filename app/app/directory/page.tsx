@@ -65,7 +65,7 @@ export default async function OrganizationDirectory({ searchParams }: {
   const canRequestThisType = !profileResult.error && profileResult.data?.profile_completed === true && (type === "campus" ? isStudent : isNonStudent);
 
   return (
-    <main className="member-app portal-app-frame"><PortalSideNav/><div className="portal-main-column"><header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span><Link href="/app">Overview</Link></header><div className="portal-dashboard directory-shell">
+    <main className="member-app portal-app-frame"><PortalSideNav/><div className="portal-main-column"><header className="portal-main-topbar"><span>NAASCONNECT NIGERIA <i>/</i> MEMBER SPACE</span></header><div className="portal-dashboard directory-shell">
       <header className="directory-header">
         <Link href="/app" className="directory-back">← Member workspace</Link>
         <span className="directory-kicker">NAASCONNECT NIGERIA · DISCOVERY</span>
