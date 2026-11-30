@@ -275,3 +275,7 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 ### Latest build correction (2026-11-30)
 - The first build of the optional admin-workspace switch caught a TypeScript narrowing error in the member primary-navigation map (`rest.exact` was typed as unknown after the old exact-match flag was removed).
 - Removed the obsolete flag check and use the shared path matcher directly. The failed build was caught before production promotion; a fresh build is required for the corrected commit.
+
+
+### Member page navigation cleanup (2026-11-30)
+- Removed repeated `Overview` links from the member settings, directory, notifications, news, events and resources headers. The shared Home navigation is now the single route back to the member feed; page-level back links remain only where a specific parent context is useful.
