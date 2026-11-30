@@ -45,17 +45,15 @@ export async function signIn(formData: FormData) {
   // separate approval workflow. Do not require an already-active membership
   // merely to enter the member workspace and submit that first request.
   if (portal === "member") {
-    const [profileResult, adminResult] = await Promise.all([
-      supabase.from("profiles").select("id").eq("id", verifiedUserId).maybeSingle(),
-      supabase.from("org_memberships").select("id").eq("user_id", verifiedUserId)
-        .eq("status", "active")
-        .in("role", ["national_admin", "union_admin", "zone_admin", "campus_admin", "church_admin"])
-        .limit(1),
-    ]);
-    if (profileResult.error || !profileResult.data || adminResult.error || (adminResult.data ?? []).length > 0) {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles").select("id").eq("id", verifiedUserId).maybeSingle();
+    if (profileError || !profile) {
       await supabase.auth.signOut();
-      fail("This account is not eligible for the member portal. Use the administrator portal assigned to your account.");
+      fail("This account does not yet have a NAAS member profile. Complete member registration before signing in.");
     }
+    // Administrator appointments extend a member's existing identity; they do
+    // not remove member access. A person with an active admin assignment may
+    // enter the member workspace and switch to their authorized admin workspace.
     redirect("/welcome?next=%2Fapp");
   }
 
