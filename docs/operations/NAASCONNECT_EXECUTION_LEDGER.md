@@ -1,0 +1,165 @@
+# NAASCONNECT Execution Ledger
+
+**Purpose:** Persistent working record for owner instructions, approved decisions, implementation actions, verification evidence, defects, and next steps. Update this file whenever work is started, changed, verified, blocked, or handed off. Do not rely on chat history as the only record.
+
+**Product baseline:** NAASCONNECT Nigeria V1.0  
+**Repository:** https://github.com/TremendousGuru/NAAS  
+**Authoritative cumulative integration branch (30 Nov 2026):** `integration/naasconnect-cumulative` (created from latest `main`; currently integrating approved PRs in dependency order).  
+**Current integration PRs:** [#12 foundation — merged](https://github.com/TremendousGuru/NAAS/pull/12); [#13 workspace UI — merged](https://github.com/TremendousGuru/NAAS/pull/13); [#11 389-seat governance — retargeted to cumulative branch, conflict resolution required](https://github.com/TremendousGuru/NAAS/pull/11).  
+**Current cumulative branch base:** `main` at `75b100f22eb6af72a1ec4207ced43504eaa556b1`, then PR #12 merge `be96602d3d0933b6978773f488d0bae23d2a7fa6`, then PR #13 merge `81e3ff92608c24fbe86925d94f578c4c4190288d`.
+
+## 1. Working rules — preserve these across sessions
+
+1. The product name is **NAASCONNECT** (N-A-A-S-C-O-N-N-E-C-T). Never write NASCONNECT.
+2. GitHub is the source of truth for application code and project documentation. Supabase is the source of truth for live database structure/data. Vercel is the deployment/runtime evidence.
+3. Before changing an existing feature, inspect the current branch, related PRs, prior approved instructions, and existing implementation. Do not assume a previous PR or branch is already integrated.
+4. Keep a clear distinction between **requested**, **approved**, **implemented**, **committed**, **deployed**, and **verified**. Never mark work complete based on code presence alone.
+5. Preserve the existing backend behavior, Supabase queries, authorization, RLS, roles, jurisdiction and data unless a separately reviewed and approved change explicitly requires otherwise.
+6. No Supabase schema/data/migration writes without presenting the exact SQL/change and security implications and obtaining the owner's explicit approval. Previously approved/applied changes are recorded in the relevant entry below; that is not blanket permission for future writes.
+7. Do not invent organizations, memberships, people, approval records, or successful test results. Distinguish real data from placeholders and empty states.
+8. Do not replace approved NAASCONNECT/Adventist assets or alter established product naming without approval.
+9. Do not merge, promote to production, or claim deployment success without checking the exact commit, build/deployment status and required smoke tests.
+10. At the start of each work session, read this ledger and the current open PR/branch state. At the end, append the work performed, exact files/commit, evidence, unresolved items and next action.
+11. **Single cumulative branch policy (owner-approved 30 Nov 2026):** Maintain one authoritative integration branch containing every approved and verified feature, setup, migration source, asset and instruction. Before creating any feature branch, branch from the latest authoritative integration commit. Do not create a parallel branch from an old base. Merge completed work back through a reviewed PR and update the authoritative branch pointer in this ledger. A branch is not authoritative merely because it has the newest commit.
+12. **No-loss integration policy:** Before integrating branches, compare ancestry and file-level changes, identify missing commits/assets/migrations and overlapping files, and make a backup/tag or preserve the source refs. Integrate in dependency order; resolve conflicts by preserving both required behaviors, not by blindly choosing ours/theirs. Run repository quality gates and verify exact deployed commit before promoting. Never delete source branches until their changes are confirmed present in the authoritative branch and deployment.
+13. **Database safety:** Git branch consolidation must not reset, reseed, or replay Supabase migrations. Treat already-applied migrations as immutable history; add only forward corrective migrations. Take/verify a data backup where supported before any destructive database operation. Never use Git history reconciliation as a reason to alter live data.
+14. **Deployment target:** The intended Vercel destination is team **Tredex-Texh**, project **naasconnect-tech**. Do not deploy to the legacy `naasconnect` or `naasconnect-nigeria` projects as a substitute. Verify team/project identity and deployment commit before reporting success.
+
+## 2. Approved workspace design instructions
+
+**Owner instruction (29 Nov 2026):** Apply the newly implemented design pattern consistently across all member-workspace and National Admin pages. Simplify navigation, remove repeated menus/links, place UI elements and icons consistently, and use responsive relative dimensions. Audit before implementation. Preserve the existing backend.
+
+**Approved visual references and scope:**
+- The **Community workspace** is the visual reference for member pages.
+- The **National Admin workspace** is the visual reference for administrator pages.
+- Use one shared shell/navigation system per workspace; do not reintroduce independent page-level navigation or duplicate menus.
+- Preserve all existing Supabase queries, authorization, RLS, role scopes, workflow behavior and data semantics while applying the UI.
+- Member mobile bottom shortcuts must remain: **Home, Explore, Create, Updates, More**. The More destination sheet contains secondary destinations including Community, membership, directories, events, news, resources and settings.
+- Apply the same responsive mobile-navigation approach to administration pages, with role-appropriate destinations. Desktop administration uses one persistent sidebar.
+- Use consistent Lucide icons, fluid/responsive dimensions, safe-area-aware mobile navigation and no narrow-screen horizontal overflow.
+- The approved Community page is a reference, not permission to redesign or remove its functional workflows.
+
+**Implementation evidence and branch reconciliation:**
+- PR #9, `feature/naasconnect-workspace-ui` at `918cd463728ad003825ac7906bbabae27e4b5c31`, contains the forest-green/gold Community refresh, 24-hour stories strip, desktop feed/right rail and National Admin redesign. PR #9 remains open; its base is `feature/naasconnect-institution-affiliation`.
+- PR #10, merged at `03043e4ced2d9d8ab3ad9c0cb74f02707cb30c75`, adds the shared member/admin navigation and responsive shell. Its base is `feature/naasconnect-workspace-ui`, and its head was `feature/naasconnect-unified-workspace-system`.
+- Current branch graph (30 Nov 2026, rechecked): PR #8 head `feature/naasconnect-institution-affiliation` is based on `main`; PR #9 head `feature/naasconnect-workspace-ui` is 17 commits ahead of PR #8 head; PR #11 head `feature/naasconnect-389-admin-seat-governance` is 23 commits ahead of `integration/naasconnect-safe-integration-20261129` but 113 commits behind PR #8 head, with a shared merge base at `be93f577d78c56a80230fc23ac5b61907a71e2bc`. PR #11 changes overlap with the workspace branch in `app/admin/actions.ts`, `app/admin/layout.tsx`, `app/admin/onboarding/page.tsx`, `app/layout.tsx`, `app/workspace-system.css`, and `components/AdminWorkspaceShell.tsx`, so a blind merge or base retarget is unsafe. PR #8 and #9 represent the cumulative institution/community + UI line; PR #11 contains the 389-seat nominee work and its migrations. Integrate PR #8 → PR #9 → PR #11 (or an equivalent reviewed cumulative branch), preserving main's 8 newer commits and inspecting all overlaps. PR #5, #4 and #2 are historical lines whose functionality must be verified in the cumulative result; do not merge them blindly.
+- **Open defect:** Member workspace still displays the older interface in the user's live test. This is not accepted as complete. Reconcile PR #9's approved visual work and PR #10's shared navigation into the active integration path without losing the later Batch 2C/2D, institution directory, authentication, intro, or 389-seat work. Inspect diffs and resolve conflicts deliberately; do not merge stale branches wholesale.
+
+## 3. 389 administrator-seat and nomination governance
+
+**Owner-approved scope:** Preserve the 24 existing National/Union/Zone seats and add 365 reserved Campus seats, for 389 total:
+- 1 National
+- 3 Union
+- 20 Zone
+- 365 Campus
+
+**Approval chain:**
+- National authority approves Union appointments.
+- Union authority approves Zone appointments.
+- Zone authority approves Campus/institution appointments.
+- A nomination does not itself grant administrator access. Approval, secure invitation, nominee acceptance and personal credential setup remain separate steps.
+- Existing NAAS member accounts may be nominated; candidates must have a completed profile, verified email and membership/geographic/institution eligibility matching the seat.
+- Do not create duplicate Auth accounts or issue shared/default passwords.
+
+**Applied database work recorded by PR #11 (30 Nov 2026):**
+- Migration `20261130000713_naasconnect_389_admin_seat_and_member_nomination` added the 365 campus seats, nominee account reference and scoped candidate/nomination RPCs.
+- Follow-up migration `20261130000754_fix_admin_nominee_candidate_rpc_return_types` corrected a PostgreSQL varchar/text return-type mismatch in the candidate RPC.
+- PR #11 reports post-migration verification: 389 total seats; 1 National, 3 Union, 20 Zone, 365 Campus; all 365 Campus seats reserved, none activated or assigned.
+- The candidate RPC was authenticated-tested after the return-type correction. PR #11 reports zero eligible profiles for the selected Union at that test time because no completed profiles were classified in that Union's jurisdiction.
+- No new administrator accounts, passwords, invitations or active appointments were created by this seat-provisioning work.
+- The existing Supabase leaked-password-protection warning remains an operational follow-up; do not represent it as fixed.
+
+**Current user-reported defect (30 Nov 2026):**
+- From the National Admin onboarding interface, submitting a selected nominee returns: “The nomination could not be submitted. Confirm your authority and that the seat is still reserved”.
+- In `app/admin/actions.ts`, `submitAdminAppointment` currently maps every RPC error to `result=submit-failed`, hiding the actual database error from the UI.
+- The UI uses `get_admin_appointment_candidates(p_seat_id)` and submits `submit_admin_appointment(p_seat_id, p_nominee_user_id)`.
+- The SQL RPC checks seat status, target/approver hierarchy, active administrator membership at the approval organization, nominee verified email, completed profile, and assigned Union/Zone/institution eligibility.
+- **Not yet diagnosed:** the exact RPC/database error for the user's failed submission. Do not guess that it is an authority or reserved-seat problem. Inspect Supabase logs and the relevant seat, authority membership and nominee profile using read-only queries first. Improve safe server-side error observability (without exposing sensitive database details to end users), then fix the demonstrated cause.
+- Do not alter the 389-seat counts, authority chain, RLS, or production schema while diagnosing. Any further database change requires a separate SQL/security review and explicit owner approval.
+
+## 4. Current PR and deployment state
+
+- PR #11: open draft; head branch `feature/naasconnect-389-admin-seat-governance`; head commit `c8dc886410d2b86ca034db2438fac73a90cecfdd`; base branch `integration/naasconnect-safe-integration-20261129`.
+- GitHub combined status for PR #11 head was reported successful for the Vercel checks and `naasconnect/predeploy-quality-gate` at the time of this ledger creation.
+- PR #11 describes the requested Vercel team/project as `Tredex-Texh / naasconnect-tech`. Verify the exact current deployment URL and READY status before asking the owner to test or calling it deployed.
+- PR #9 remains open and contains the workspace visual redesign; PR #10 is merged into the workspace UI branch, not automatically into PR #11's integration base.
+- No merge to `main` or production promotion is implied by the successful PR #11 checks.
+
+## 5. Active work queue (ordered)
+
+### P0 — Diagnose failed National Admin nomination
+- [x] Inspect Supabase Postgres logs. Three failed submissions were recorded around 2026-11-30 00:39–00:40 UTC.
+- [x] Read the live function definition and group all live seats by target organization type, role, approval organization type and status (read-only).
+- [x] Identify the exact control-flow defect: the UNION and ZONE branches combine the organization-type test with the *invalid nominee* predicate in the same IF/ELSIF chain. When a nominee is valid, that condition is false, execution continues through the ELSIF chain, and the ELSE incorrectly raises `This administrator seat type is not supported by this appointment workflow`. The campus branch is structured differently and does not have this specific fall-through.
+- [x] Prepare exact corrected function SQL as review-only documentation at `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql`.
+- [x] Owner approved all necessary work and explicitly authorized the nomination correction and safe project recovery on 30 Nov 2026. Apply only a forward migration after preserving the exact proposed SQL and checking the active database migration history.
+- [ ] Improve server-side observability so future RPC failures retain actionable error context in protected logs while the user-facing message remains safe.
+- [ ] Verify with the same authorized National account and an eligible test nominee; do not create/activate appointments without owner direction.
+
+### P0 — Restore the approved UI across the member workspace
+- [x] Compare PR #8, PR #9 and PR #11 ancestry and changed files; identified six overlapping admin/layout/CSS files requiring deliberate reconciliation.
+- [ ] Integrate PR #8, then PR #9, then the 389-seat work into one cumulative authoritative branch; preserve the 8 newer main commits and audit historical PR #2/#4/#5 functionality before retiring any branch.
+- [ ] Integrate the Community visual reference into the active member workspace, not only the Community route.
+- [ ] Ensure all member pages use the shared shell and approved navigation; preserve Home/Explore/Create/Updates/More mobile shortcuts.
+- [ ] Ensure the National Admin visual reference and shared responsive admin navigation remain consistent across admin subpages.
+- [ ] Preserve current Batch 2C/2D, 365 institution records, 98 pending-verification records as a separate section, authentication, intro and 389-seat work.
+- [ ] Run build/type checks and responsive/browser checks on the exact integrated commit; then verify the preview.
+
+### P1 — Release and governance checks
+- [ ] Verify preview deployment URL and READY state for the exact commit.
+- [ ] Perform authenticated member visual/interaction smoke tests on mobile and desktop.
+- [ ] Perform National Admin nomination/approval/invitation checks with controlled accounts; Union/Zone tests remain pending where no active administrators exist.
+- [ ] Confirm all 98 imported pending-verification institutions remain separate from the 365 approved institutions and grouped by state/Zone as instructed.
+- [ ] Keep the production migration-preservation restrictions and backup gates documented in the V1.0 dossier.
+
+## 6. Work-session journal
+
+### 2026-11-30 — Ledger initialized from recovered project instructions and GitHub evidence
+- Retrieved the prior owner instructions for shared workspace design and mobile navigation.
+- Confirmed PR #9 contains the approved Community/National Admin visual refresh, PR #10 contains the shared workspace navigation, and PR #11 is based on a different integration branch. This explains why the member workspace may still be showing the older design.
+- Inspected PR #11 nomination action, nominee picker, onboarding page and migration SQL. Confirmed the UI currently hides the underlying RPC error behind a generic failure message.
+- Confirmed the production error from Postgres logs: `This administrator seat type is not supported by this appointment workflow` (three events at 00:39:02, 00:39:40 and 00:40:55 UTC).
+- Read the live `private.submit_admin_appointment(uuid,uuid)` definition. The Union and Zone branches test the seat type and nominee mismatch in one combined IF/ELSIF condition. For a valid nominee the mismatch predicate is false, so execution falls through the chain to the unsupported-seat ELSE. This blocks valid Union and Zone nominations. It is a confirmed control-flow bug, not evidence of missing National authority or an unreserved seat.
+- Read-only seat inventory shows 389 seats: 365 reserved Campus seats (approval type Zone), 1 active National seat, 3 reserved Union seats (approval type National), and 20 reserved Zone seats (approval type Union).
+- Created review-only SQL proposal `docs/backend/ADMIN_NOMINATION_VALIDATION_BRANCH_FIX_REVIEW_ONLY.sql` on this branch. It branches by seat organization type first, then validates nominee eligibility within each branch. It preserves the authorization checks, security-definer/private-schema boundary, grants, approval chain and seat status transition. This proposal has not been applied.
+- No production database function/schema/data/migration was changed. No nomination, appointment, invitation or role was created. No deployment was triggered by this investigation.
+- Ledger commit: `acb85ad1fcc32cc97e66478b2f2acf086cd4218e`; SQL proposal commit: `4bc002753d9c7c6bde5c414f3fa0fb2caab7118b`.
+- Compared branch ancestry: the unified-workspace branch is 129 commits ahead of the integration base; the 389-seat branch is 22 commits ahead of that base. The two feature branches are diverged and require a controlled integration, not an assumption that PR #10's merged navigation automatically reached PR #11.
+- Next: owner reviews/approves the exact SQL proposal; separately, reconcile the unified-workspace branch into the active 389-seat implementation without losing either branch's changes.
+
+## 7. Update protocol
+
+For every future task, add a dated journal entry with:
+- Owner instruction / approval (quote only the operative decision, not unnecessary conversation).
+- Branch, base branch and starting commit.
+- Files/components/database objects touched.
+- Exact implementation and rationale.
+- Database writes/migrations, if any, with approval and verification evidence.
+- Tests run and exact results; distinguish automated checks from authenticated/manual browser tests.
+- Commit SHA, PR and deployment URL/status.
+- Remaining defects, risks and the single next action.
+
+Keep the active work queue current. Never silently remove an unfinished item; mark it complete only with evidence, or mark it blocked/deferred with the reason.
+
+
+### 2026-11-30 — Owner-approved cumulative branch and no-loss policy
+- Owner explicitly directed that all feature branches be consolidated into one cumulative authoritative branch and that future branches must inherit the latest integrated state; owner authorized necessary corrective work provided data, existing features and prior updates are not lost.
+- Added permanent rules 11–14 above: one authoritative branch, no-loss branch integration, immutable/forward-only Supabase migration policy, and mandatory deployment target Tredex-Texh / `naasconnect-tech`.
+- Rechecked open PR graph and exact ancestry: PR #8 → PR #9 is the cumulative application/UI sequence; PR #11 is a diverged 389-seat change set based on an older safe-integration commit. Six overlapping admin/layout/CSS files require deliberate conflict resolution. Do not merge PR #11 blindly or simply change its base.
+- GitHub quality gate status is SUCCESS for PR #8 head `f863d4c`, PR #9 head `918cd46`, and PR #11 head `6017aea`. However, Vercel checks include legacy project/build-rate-limit failures on PR #8/#9; PR #11 has READY checks for legacy `naasconnect` and `naasconnect-nigeria`, not verified evidence for the requested `naasconnect-tech` project.
+- Vercel API access to the Tredex-Texh team could not be verified with the current team scope; an authorization request using the error-reported team ID returned Team not found. Do not substitute a different team/project. Discover the exact connected project/team context before deployment.
+- No branch was merged, deleted, rebased or force-pushed in this session. No Supabase data/schema was changed. Existing branches and PRs remain preserved while the integration sequence is prepared.
+- Next action: obtain the exact Vercel team authorization context and perform the controlled PR #8 → PR #9 → PR #11 cumulative integration with CI/preview gates.
+
+
+### 2026-11-30 — Cumulative branch established; foundation and workspace UI integrated
+- Owner approved consolidating all approved work into one cumulative branch and authorized necessary corrective work while preserving data and prior updates.
+- Created `integration/naasconnect-cumulative` from the latest `main` commit `75b100f22eb6af72a1ec4207ced43504eaa556b1`. This is now the sole intended integration target; future work branches must be created from its latest verified commit.
+- Merged PR #12 (source: PR #8 / `feature/naasconnect-institution-affiliation`) into the cumulative branch. Merge commit: `be96602d3d0933b6978773f488d0bae23d2a7fa6`. This brings in the approved institution directory/affiliation, member/community, news/events, and Batch 2C/2D implementation line while retaining latest main changes.
+- Merged PR #13 (source: PR #9 / PR #10 workspace UI line, `feature/naasconnect-workspace-ui`) into the cumulative branch. Merge commit: `81e3ff92608c24fbe86925d94f578c4c4190288d`. This brings in the approved responsive member and National Admin workspace design.
+- Retargeted PR #11 (389-seat existing-member nomination) to `integration/naasconnect-cumulative`. GitHub reports it is not mergeable due to conflicts. No merge was attempted. The 389-seat work remains preserved on its source branch and PR; the overlapping admin actions/layout/onboarding/CSS files must be reconciled with the new workspace shell deliberately.
+- PR #12 and #13 merges are to the cumulative integration branch only, not `main` and not production. No production deployment was performed.
+- GitHub predeploy quality gate had passed on the original PR #8/#9/#11 heads; this is not a substitute for running it on the cumulative merge commit.
+- Vercel team/project discovery confirmed team `Tredex-Texh` (`tredex-texh`, team ID `team_fdiEyVOQScUiQy6oY4yJKXEx`) and project `naasconnect-tech` (project ID `prj_FgwdaIsZYFLiXFBvR9dDLUMSpvH5`). Current Vercel connector access requires team authorization; generated a single-use consent link for the owner to approve. No deployment to a legacy project is being treated as satisfying the requested target.
+- No Supabase data/schema was changed during this branch integration. Previously applied migrations were carried as source files only; no migrations were replayed.
+- Next: resolve PR #11's six overlapping source files and preserve the 389-seat migrations/docs, apply the approved forward-only nomination RPC correction after migration-history verification, run the quality gate on the cumulative branch, then deploy to the verified `naasconnect-tech` project.
