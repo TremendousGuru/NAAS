@@ -300,3 +300,17 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - Post-apply verification: migration is recorded; function definition matches the approved corrected body; seat counts remain 1 active + 388 reserved; approved institutions remain 365; pending institution verification queue remains 98.
 - Added canonical Vercel environment variable `NEXT_PUBLIC_SITE_URL=https://naasconnect-tech.vercel.app` for both Production and Preview targets. Existing Preview-only value was updated in place.
 - Matching migration source committed at `supabase/migrations/20261130070517_fix_admin_nomination_valid_candidate_control_flow.sql`.
+
+
+### 2026-12-05 — Comprehensive maintainer handover created
+- Owner requested a detailed handover document for a successor maintainer, including product vision, architecture, completed/incomplete work, known risks, safe continuation steps, repository map, external tools and access/credential handling.
+- Created `docs/handover/NAASCONNECT_PROJECT_HANDOVER.md` on `integration/naasconnect-cumulative`.
+- Handover commit: `4eb236d5fb01d1c128d262cafe03e5e64cf249b4`.
+- The document records the latest verified Vercel deployment `dpl_2zAvmK4aT8WV131bF597gJLwq2Xd` as READY for commit `4497ad12338c5c0d4e166c3650c9022ffb2d9a76`; it explicitly does not call this production-promoted or authenticated-workflow-accepted.
+- Reconfirmed Supabase project `csytneubatlaakpmnsfk` is `ACTIVE_HEALTHY` and that migration `20261130070517_fix_admin_nomination_valid_candidate_control_flow` is present in the live migration history.
+- Recorded the last detailed database row-count snapshot as 30 Nov 2026, clearly labelled as dated and requiring read-only refresh before new operational decisions.
+- Included tool purpose/access instructions for GitHub, Supabase, Vercel and Figma. No passwords, API keys, service-role secrets, database passwords, tokens or recovery codes were included. Successor access must be granted through each provider's official user/team invitation process.
+- Added a warning that the root README and `docs/NAASCONNECT_V1.0.md` were not found on the inspected branch; the handover and execution ledger should be read first until the original V1.0 source-of-truth dossier is located/restored.
+- No application code, live database schema/data, RLS policies, seat records, institution records or Vercel environment values were changed by this documentation task.
+- Important deployment distinction: the documentation commit is newer than the currently READY deployment. A fresh deployment is required before this handover commit is present in the deployed application repository snapshot; documentation-only change does not itself require production promotion.
+- Next: verify this file and the ledger commit in GitHub, then have the incoming maintainer follow the handover's immediate next actions and acceptance checklist.
