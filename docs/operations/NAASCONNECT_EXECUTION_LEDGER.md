@@ -332,3 +332,10 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - No migration was applied, no deployment was made, and no open PR or remote branch was changed. The live migration ledger still requires owner-authorized read-only reconciliation before any migration tooling is run. Public hosting of the supplied lesson-study PDF still requires owner confirmation of distribution rights.
 - This entry corrects the earlier handover note that implied the V1.0 dossier was missing; it is present at `docs/NAASCONNECT_NIGERIA_COMPLETE_PROJECT_DOSSIER.md`, compiled 22 November 2026.
 - Next: obtain the owner's resource-distribution decision, then finish the resource URL fix and run hosted QA on the reviewed commit.
+
+
+### 2026-12-06 — Maintainer entry point restored
+- Added a root `README.md` linking the handover, execution ledger, historical dossier, architecture and approved decisions; it identifies the intended cumulative branch, local validation commands, environment/secret handling, migration safety and the current non-production status.
+- Updated the handover repository map to reflect that the root README is now present and that the V1 dossier exists but is historical.
+- No application behavior, database, remote branch, PR, Vercel project or deployment was changed in this documentation step.
+- Next: resolve the public resource hosting/licensing decision; then continue only with changes that do not require live database writes or production access.
