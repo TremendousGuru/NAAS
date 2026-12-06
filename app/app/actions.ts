@@ -215,7 +215,7 @@ export async function publishCommunityStatus(formData: FormData) {
   const orgId = String(formData.get("author_org_id") ?? "").trim();
   const mediaFile = formData.get("media");
   let mediaUrl: string | null = null;
-  if (mediaFile instanceof File && mediaFile.size > 10 * 1024 * 1024) redirect("/app/community?status=media-too-large");
+  if (mediaFile instanceof File && mediaFile.size > 3 * 1024 * 1024) redirect("/app/community?status=media-too-large");
   if (mediaFile instanceof File && mediaFile.size > 0 && !["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"].includes(mediaFile.type)) redirect("/app/community?status=media-invalid");
   if (mediaUrlRaw && mediaFile instanceof File && mediaFile.size > 0) redirect("/app/community?status=choose-one-media");
   if (!content && !mediaUrlRaw && !(mediaFile instanceof File && mediaFile.size > 0)) redirect("/app/community?status=empty");
@@ -446,7 +446,7 @@ export async function createCommunityEvent(formData: FormData) {
   if(mode!=="in_person") { try { const u=new URL(meetingUrlRaw); if(u.protocol!=="https:") throw new Error(); meetingUrl=u.toString(); } catch { redirect("/app/events?result=meeting-link-required"); } }
   const capacity=capacityRaw?Number(capacityRaw):null;
   if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1||capacity>100000)) redirect("/app/events?result=invalid");
-  if(cover instanceof File&&cover.size>0&&(cover.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(cover.type))) redirect("/app/events?result=cover-invalid");
+  if(cover instanceof File&&cover.size>0&&(cover.size>3*1024*1024||!["image/jpeg","image/png","image/webp"].includes(cover.type))) redirect("/app/events?result=cover-invalid");
   const supabase=await createClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user) redirect("/login");

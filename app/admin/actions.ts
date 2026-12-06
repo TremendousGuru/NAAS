@@ -316,7 +316,7 @@ export async function publishNewsArticle(formData: FormData) {
   const slug=(requestedSlug||title).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,180);
   if(title.length<4||excerpt.length<10||body.length<20||!/[a-z0-9]+(?:-[a-z0-9]+)*/.test(slug)||!["draft","published"].includes(status)) redirect("/admin/news?result=invalid");
   if(audienceOrgId&&!UUID.test(audienceOrgId)) redirect("/admin/news?result=invalid-scope");
-  if(cover instanceof File&&cover.size>0&&(cover.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(cover.type))) redirect("/admin/news?result=cover-invalid");
+  if(cover instanceof File&&cover.size>0&&(cover.size>3*1024*1024||!["image/jpeg","image/png","image/webp"].includes(cover.type))) redirect("/admin/news?result=cover-invalid");
 
   const supabase=await createClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();

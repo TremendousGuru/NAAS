@@ -1,0 +1,28 @@
+# Dependencies
+/node_modules
+/.pnp
+/.pnp.*
+
+# Next.js
+/.next/
+/out/
+
+# Test and build artifacts
+/artifacts/
+/playwright-report/
+/test-results/
+/coverage/
+/build/
+/tsconfig.tsbuildinfo
+
+# Deployment and local configuration
+/.vercel/
+.env*
+!.env.example
+*.pem
+
+# Package-manager and OS logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store

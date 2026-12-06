@@ -148,7 +148,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
           "membership-required":"An active NAAS membership is required for this organization-specific action.",
           "profile-required":"Complete your member profile before publishing a community update.",
           "not-published":"The post could not be published. Check your access and try again.",
-          "media-too-large":"Media files must be 10 MB or smaller.", "media-invalid":"Choose a supported image or video file.",
+          "media-too-large":"Media files must be 3 MB or smaller.", "media-invalid":"Choose a supported image or video file.",
           "media-upload-failed":"The media upload failed. Please try again."
         } as Record<string,string>)[params.feed] ?? "Community update: " + params.feed.replaceAll("-"," ")}</p>}
         {params.report && <p className="portal-inline-success" role="status">{params.report === "submitted" ? "Thank you. Your report has been submitted for review." : params.report === "rate-limited" ? "You have reached the report limit (5 per hour or 20 per day). Please wait before submitting another report." : "The report could not be submitted. Please try again."}</p>}
@@ -162,7 +162,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
         {params.status && <p className={["published","deleted"].includes(params.status)?"portal-inline-success":"portal-inline-alert"} role="status">{({
           published:"Your story has been published.",deleted:"Your story has been deleted.",empty:"Write a short update before publishing.",
           "profile-required":"Complete your member profile before sharing a personal story.",
-          "media-too-large":"Choose a photo or video smaller than 10 MB.",
+          "media-too-large":"Choose a photo or video of 3 MB or smaller.",
           "media-invalid":"Choose a supported image or video file.",
           "choose-one-media":"Upload a file or add a media link, not both.",
           "invalid-media":"Use a secure HTTPS media link.",
@@ -267,7 +267,7 @@ export default async function CommunityPage({searchParams}:{searchParams:Promise
             <label>Post as<select name="author_org_id" defaultValue=""><option value="">My personal account</option>{adminMemberships.map(item=>{const org=Array.isArray(item.org_units)?item.org_units[0]:item.org_units;return <option key={item.id} value={item.org_id}>{org?.name??"Authorized organization"}</option>;})}</select></label>
             <label htmlFor="community-status-content">Your status</label><textarea id="community-status-content" name="content" maxLength={2000} placeholder="Share a brief update or add media below."/>
             <label>Photo or video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"/></label>
-            <label>Or add a media link <span className="profile-help">(optional)</span><input name="media_url" type="url" placeholder="https://..."/></label><div><small>Visible to authenticated members · Up to 10 MB · Expires after 24 hours</small><button type="submit">Share story</button></div>
+            <label>Or add a media link <span className="profile-help">(optional)</span><input name="media_url" type="url" placeholder="https://..."/></label><div><small>Visible to authenticated members · Files up to 3 MB · Expires after 24 hours</small><button type="submit">Share story</button></div>
           </form> : <p className="portal-inline-alert">Complete your member profile before sharing a personal story. <Link href="/app/settings">Complete profile</Link></p>}
           {statusResult.error && <div className="directory-empty" role="alert"><h3>Stories are temporarily unavailable</h3></div>}
         </section>

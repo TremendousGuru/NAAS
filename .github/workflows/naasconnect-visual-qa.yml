@@ -56,7 +56,7 @@ jobs:
 
       - name: Install pinned browser test runner
         run: |
-          npm install --no-save --no-package-lock @playwright/test@1.55.0
+          npm install --no-save --no-package-lock @playwright/test@1.55.1
           npx playwright install --with-deps chromium
 
       - name: Inspect deployed desktop and mobile experience

@@ -408,7 +408,7 @@ Add/verify structured logs for auth errors, RPC failures, notifications, storage
 
 ## 9. Repository map and files to read first
 
-The root `README.md` and `docs/NAASCONNECT_V1.0.md` were not found on the inspected cumulative branch at handover preparation. This handover file and the execution ledger should therefore be treated as the initial orientation documents until the owner-approved V1.0 dossier/source-of-truth file is located or restored.
+The root `README.md` and `docs/NAASCONNECT_V1.0.md` were not found on the inspected cumulative branch at handover preparation. The V1.0 dossier `docs/NAASCONNECT_NIGERIA_COMPLETE_PROJECT_DOSSIER.md` is present and was compiled on 22 November 2026. Read it as the historical product/architecture baseline, alongside this handover and the execution ledger; it is not a current implementation-status report.
 
 | Path / area | Purpose |
 |---|---|

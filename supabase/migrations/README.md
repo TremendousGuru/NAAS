@@ -21,4 +21,6 @@ Before adding a migration, read:
 4. Validate on a restored isolated database before production.
 5. Verify the new ledger entry, catalog, RLS/grants and affected application flows after release.
 
-The current live ledger snapshot is 30 entries as of 27 November 2026. Historical reports with 29 entries are preserved as earlier snapshots; see the close-out record for the current disposition.
+The last recorded live ledger snapshot was 30 entries as of 27 November 2026. This is historical, not a current count; the 5 December handover records a later applied migration dated 30 November. Historical reports with 29 entries are preserved as earlier snapshots; see the close-out record for their disposition.
+
+On 6 December 2026, the original Batch 2C community schema and index sources (`20261128110000_batch2c_community.sql` and `20261128110001_batch2c_community_fk_indexes.sql`) were restored to this repository from preserved feature-branch history because cumulative application migrations referenced these objects without containing their creation sources. This restored source is not evidence that either version is present in the live ledger. Do not run `supabase db push` or otherwise apply these files until the owner-authorized live ledger and schema are reconciled.
