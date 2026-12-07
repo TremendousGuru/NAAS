@@ -352,3 +352,22 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - No Bible/lesson-study reader, upload workflow, schema or deployment was changed in this decision-recording step. Continue on `integration/naasconnect-cumulative`; do not create a feature branch unless isolation becomes necessary.
 - Read-only source inspection: the supplied KJV PDF contains 2,786 pages and extractable text; its edition includes the Apocrypha. The supplied 2026 Q4 guide contains 177 pages with a table of contents for 13 lessons and detectable day/topic structure. Keep both PDFs at their current repository paths; use them as source inputs, not direct public route URLs.
 - Next: design the content extraction/index pipeline and present the exact lesson workflow/schema/security plan for approval before any migration is authored or applied.
+
+
+### 2026-12-07 — Social, public-content and literature direction
+- Owner clarified the intended product is both a social platform and a scoped administrative workspace for organizational public affairs.
+- Communication direction: members should be able to communicate publicly and privately. Public organizational communication may have institution, Zone, Union and National contexts, while private one-to-one chat should not expose personal details unless a member chooses to share them.
+- Product principle: avoid designing scope-specific spaces in a way that creates cliques or divisions. Group/context boundaries should support coordination, but the wider member community should remain discoverable and connected. The exact group membership, discovery and privacy model still requires product/design review before implementation.
+- Public website direction: highlight significant upcoming fellowship/organizational events across Nigeria and expose approved public resources. Resource roadmap includes the 66-book Bible reader, lesson studies, Seventh-day Adventist Hymnal, NAAS Constitution, Robert's Rules, SDA Church Manual, PCM manual and other relevant organizational literature.
+- Publishing direction: Union/institution content may be published publicly; members should be able to choose public vs. member-only visibility for posts and statuses. Public member content should appear on the public-facing site; member-only content should be limited to the approved member audience. The authoritative definition of "approved member", moderation gate, and exact RLS/visibility model remain open design questions.
+- Advertising is a future consideration only, not current scope. Any future ad proposal must be reviewed against organizational Christian standards and prevent unsuitable categories/content (including gambling and sexual imagery); do not add ad networks or programmatic placements without a separately approved policy and controls.
+- Before adding additional manuals, hymnal content or other third-party literature, verify authoritative source and distribution rights. The owner has specifically cleared the existing KJV and 2026 Q4 lesson-study PDFs for this product.
+- No messaging, public publishing, library, advertising, database, or deployment behavior was added by this discussion. These requirements should inform future design and be implemented through explicit privacy, scope, moderation and access rules rather than assumed from UI.
+
+
+### 2026-12-07 — Local cumulative-branch preview
+- Started the local Next.js development server from `integration/naasconnect-cumulative` at commit `fd327f4` on port 3000, bound to `0.0.0.0`; public routes `/`, `/events`, `/news`, `/community`, `/about` and `/portals` returned HTTP 200.
+- Preview is available at the Codespaces forwarded port for this workspace. The tunnel requires workspace authentication; a direct unauthenticated HTTPS request receives 401 as expected.
+- No Supabase environment files are present in this workspace. The public pages render, but authenticated member/admin pages and live data workflows are not a connected authenticated preview; do not enter production credentials into chat or local preview configuration without the owner's approved setup.
+- The preview server is a local development process, not a deployment. No remote branch, PR, database or production service was changed.
+- Next: review the preview visually, then continue with the agreed Bible reader and present a separately approved lesson-upload schema/security design before database implementation.
