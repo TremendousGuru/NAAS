@@ -398,6 +398,11 @@ Last detailed snapshot recorded zero published events and zero news articles, wi
 ### P1 — Media consistency and upload limits
 Prior audit found client-side media size labels and server-side limits did not always match (community/event upload policy). Establish one documented limit per media type and enforce it consistently in client, server action, storage policy and UI. Validate MIME type, file size and ownership; do not rely on filename extension alone.
 
+### P1 — Bible and lesson-study reading experience
+The member Resources route previously linked to `/kjv.pdf` and the lesson-study PDF at URLs that returned 404. The PDFs remain source assets in the repository; the approved direction is to build an in-app Bible reader with book/chapter/verse navigation and search, and a lesson library organized by weeks, days and topics.
+
+The supplied KJV edition includes the Apocrypha, but the approved reader should expose the standard 66-book canon only. Lesson guides are uploaded and prepared by a National Admin and remain drafts until at least two distinct active Union Admin users from two different Unions approve them. Publishing must be unavailable before that threshold and enforced server-side/database-side. No live schema or migration change is authorized by recording this requirement alone.
+
 ### P1 — Institution organization integration
 The last recorded snapshot reported all 365 approved institutions mapped and linked to campus org units, correcting the earlier separation. Reconfirm no missing/duplicate mappings. Maintain one canonical institution ID across profile, campus org unit, directories and admin seat.
 

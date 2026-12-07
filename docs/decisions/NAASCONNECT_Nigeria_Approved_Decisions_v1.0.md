@@ -33,3 +33,11 @@ Any change to an approved decision must be recorded with:
 - effective version/date.
 
 Do not silently change approved product naming, organizational authority, transition approval chains, or global status visibility.
+
+## Additional owner-approved product decision — 2026-12-06
+
+| ID | Decision | Approved rule |
+|---|---|---|
+| DEC-017 | Bible and lesson-study experience | Keep the KJV Bible and lesson-study guide PDFs as repository source assets and provide navigable in-app reading experiences. Bible reading uses the standard 66-book canon and supports book/chapter/verse navigation and scripture search. Lesson content must be organized into ordered weeks, days and topics. A National Admin uploads and prepares a guide; at least two distinct Union Admin users from two different Unions must approve it before publication is enabled. |
+
+The lesson approval implementation must enforce publisher and approver identity, count, Union scope and publication state server-side/database-side, not only in the user interface. A National Admin is not a Union approver.
