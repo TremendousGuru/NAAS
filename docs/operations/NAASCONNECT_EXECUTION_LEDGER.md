@@ -371,3 +371,16 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - No Supabase environment files are present in this workspace. The public pages render, but authenticated member/admin pages and live data workflows are not a connected authenticated preview; do not enter production credentials into chat or local preview configuration without the owner's approved setup.
 - The preview server is a local development process, not a deployment. No remote branch, PR, database or production service was changed.
 - Next: review the preview visually, then continue with the agreed Bible reader and present a separately approved lesson-upload schema/security design before database implementation.
+
+
+### 2026-12-07 — Forwarded-preview sign-in failure diagnosed and corrected
+- Owner reported `Invalid Server Actions request.` when submitting the membership portal login form in the forwarded preview.
+- Reproduced the exact Next.js rejection in the dev server logs: Codespaces supplied `x-forwarded-host` for the forwarded host while the browser request `Origin` was `localhost:3000`; Next.js rejected the Server Action before `signIn` executed.
+- Added `localhost:<port>` and `127.0.0.1:<port>` to `experimental.serverActions.allowedOrigins` only when `NODE_ENV` is `development`. The production config does not add these origins.
+- The same reproduction then passed Next's Server Action origin validation and reached `signIn`. Authentication still cannot complete in this workspace because no Supabase URL/publishable key are configured; the action reports `Supabase public environment is not configured.` No credentials or Supabase requests were used.
+- Browser testing exposed a related fail-open condition: when Supabase env was absent, middleware bypassed authentication and allowed protected route handlers to render. Updated middleware to redirect `/app` and `/admin` paths to login when the required public Supabase configuration is absent. This preserves public preview routes while failing closed for protected workspaces.
+- Updated the login page to show an explicit preview-configuration warning and disable sign-in, signup, reset and confirmation-resend actions when Supabase is not configured, instead of letting users submit a form that can only fail.
+- Verification: `npm run typecheck` passed; `BASE_URL=http://127.0.0.1:3000 npm run test:e2e` passed 13 tests with 1 existing desktop-only skip. A Playwright reproduction with a fake, non-routable account confirmed the forwarded-origin request no longer triggers `Invalid Server Actions request`; browser inspection confirmed the no-config warning is visible and the sign-in button disabled. Direct smoke checks returned 200 for `/` and `/login?portal=member`, and 307 to login for `/app`, `/app/community` and `/admin/organizations`.
+- Files changed: `next.config.ts`, `lib/supabase/middleware.ts` and `app/login/page.tsx`. The preview server remains running on port 3000 and hot-reloaded the changes.
+- No production environment, Supabase project, user account, database, deployment, remote branch or PR was touched.
+- Next: provide a local Supabase-connected preview only through owner-managed environment setup (never paste keys into chat); continue app work after the owner can inspect the current public preview.

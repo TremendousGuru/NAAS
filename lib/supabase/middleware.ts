@@ -5,7 +5,17 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return response;
+  const path = request.nextUrl.pathname;
+  const protectedPath = path.startsWith("/app") || path.startsWith("/admin");
+  if (!url || !key) {
+    if (protectedPath) {
+      const target = request.nextUrl.clone();
+      target.pathname = "/login";
+      target.searchParams.set("next", path);
+      return NextResponse.redirect(target);
+    }
+    return response;
+  }
 
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -19,8 +29,6 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
-  const protectedPath = path.startsWith("/app") || path.startsWith("/admin");
   if (protectedPath && !user) {
     const target = request.nextUrl.clone();
     target.pathname = "/login";
