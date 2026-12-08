@@ -107,8 +107,8 @@ Do not invent EXCO names, create dummy profiles, or appoint someone without the 
 
 ### Current implementation and live verification — 8 December 2026
 - A read-only live check found the recent Union appointment still `approved`; its seat is `awaiting_appointee`, with no invitation/acceptance timestamps and no matching active administrator membership.
-- The live appointment SELECT policy did not include `invited_user_id`, so an appointee could not read their own invitation after following the secure link. The forward-only policy correction is in `supabase/migrations/20261208024500_admin_appointment_invitee_read_access.sql`; it is not applied pending explicit owner approval.
-- The local code now uses a non-account-creating OTP for the already-verified nominee, preserves their existing profile during Auth callback, and replaces the separate password/profile form with one confirmation step. It has not been deployed.
+- The live appointment SELECT policy did not include `invited_user_id`, so an appointee could not read their own invitation after following the secure link. With owner approval, migration `20261208025315_admin_appointment_invitee_read_access.sql` is now applied; the appointee can read only the invitation row tied to their own Auth user ID.
+- The updated `admin-appointment` Edge Function is deployed as version 8 with JWT verification enabled. The local Next.js code uses a non-account-creating OTP for the already-verified nominee, preserves their existing profile during Auth callback, and replaces the separate password/profile form with one confirmation step. It has not been deployed to Vercel.
 - Supabase built-in SMTP is still the development setup and only sends to pre-authorized Supabase organization team addresses. It cannot be used to guarantee delivery to ordinary NAASCONNECT members. Do not add appointees to the Supabase project team; configure an approved custom SMTP provider before real external invitations.
 
 ### Still required before operational handover

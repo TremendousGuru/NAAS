@@ -94,9 +94,7 @@ Deno.serve(async (req) => {
       return json({ error: "The administrator seat does not match the approval hierarchy" }, 409);
     }
 
-    // A request's creator can still read it after losing their admin role.
-    // Re-check active authority at the seat's approval organization at invite
-    // time, rather than relying on the requester's historical SELECT access.
+    // Re-check active authority rather than relying on historical request visibility.
     const { data: authority, error: authorityError } = await userClient
       .from("org_memberships")
       .select("id,role")
@@ -107,7 +105,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (authorityError || !authority) {
-      return json({ error: "Only a currently active administrator at the approving organization may send this invitation" }, 403);
+      return json({ error: "Only the current designated authority may send this invitation" }, 403);
     }
 
     const configuredAppOrigin = Deno.env.get("APP_ORIGIN");
