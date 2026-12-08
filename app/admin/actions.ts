@@ -212,7 +212,25 @@ export async function inviteAdminAppointee(formData: FormData) {
   const { data, error } = await supabase.functions.invoke("admin-appointment", {
     body: { action: "invite", request_id: requestId },
   });
-  if (error || !data?.ok) redirect("/admin/onboarding?result=invite-failed");
+  if (error || !data?.ok || data.status !== "invited") {
+    console.error("[NAASCONNECT] admin appointment invitation failed", {
+      actorId: user.id, requestId, errorName: error?.name, errorMessage: error?.message,
+      responseStatus: data?.status,
+    });
+    redirect("/admin/onboarding?result=invite-failed");
+  }
+  const { data: request, error: verificationError } = await supabase
+    .from("admin_appointment_requests")
+    .select("status,invited_at")
+    .eq("id", requestId)
+    .maybeSingle();
+  if (verificationError || request?.status !== "invited" || !request.invited_at) {
+    console.error("[NAASCONNECT] admin appointment invitation state verification failed", {
+      actorId: user.id, requestId, code: verificationError?.code,
+      message: verificationError?.message, status: request?.status,
+    });
+    redirect("/admin/onboarding?result=invite-failed");
+  }
   revalidatePath("/admin/onboarding");
   redirect("/admin/onboarding?result=invited");
 }
