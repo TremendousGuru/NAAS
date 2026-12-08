@@ -262,6 +262,8 @@ Do not bypass the approval hierarchy. Do not create a seat ad hoc if the approve
 ### Current known operational limitation
 The database function defect was corrected on 30 November 2026. The previous UI error text (“The nomination could not be submitted. Confirm your authority and that the seat is still reserved”) was generic and obscured the real RPC failure. The follow-up migration `20261208004723_admin_appointments_require_active_asf_membership.sql` is applied to the connected Supabase project. It enforces confirmed email, completed profile, active membership in an approved ASF/chapter campus and matching jurisdiction in both candidate lookup and nomination submission. The functions and authenticated execute grants were verified after application. If a candidate list is empty, inspect membership, classification and eligibility rather than relaxing security checks.
 
+The onboarding UI must disambiguate its `org_units` embeds with the `org_admin_seats_org_id_fkey` relationship. `org_admin_seats` also references `org_units` through `approval_org_id`; omitting the target-seat foreign key causes PostgREST `PGRST201` and prevents the reserved-seat and appointment-request lists from loading. This selector fix was recorded on 8 December 2026.
+
 ---
 
 ## 6. UI/UX design decisions that must be preserved
