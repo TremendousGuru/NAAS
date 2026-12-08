@@ -57,7 +57,7 @@
 - National authority approves Union appointments.
 - Union authority approves Zone appointments.
 - Zone authority approves Campus/institution appointments.
-- A nomination does not itself grant administrator access. Approval, secure invitation, nominee acceptance and personal credential setup remain separate steps.
+- A nomination does not itself grant administrator access. Approval, a secure sign-in link and the nominee's confirmation remain separate steps; the existing member account and password are retained.
 - Existing NAAS member accounts may be nominated; candidates must have a completed profile, verified email and membership/geographic/institution eligibility matching the seat.
 - Do not create duplicate Auth accounts or issue shared/default passwords.
 
@@ -439,3 +439,13 @@ Continue from this ledger and the cumulative branch. Do not create another branc
 - Next: reconcile the approved request and verify Auth email delivery/configuration before any resend. Do not use the nominee's normal credentials or send another link until it is clear whether the first email was delivered.
 - Owner confirmed that Supabase built-in SMTP is the current development setup and custom SMTP (e.g. Resend) is deferred until public-launch preparation or Church Leaders' approval. Supabase's built-in SMTP is restricted to pre-authorized Supabase organization team addresses; NAASCONNECT membership is separate, and members must not be added to the project team as a workaround. See https://supabase.com/docs/guides/auth/auth-smtp.
 - This restriction explains why a non-team member may receive no Auth invitation, but not the earlier UI success message; the request remains approved with no invitation timestamp, and no matching function/Auth email event appeared in the checked logs. Keep the request pending and do not retry until the email path is reconciled.
+
+### 2026-12-08 — Appointee access and simplified acceptance (local implementation)
+- A read-only live check confirmed the recent request remains `approved`, its seat `awaiting_appointee`, and no invitation or acceptance timestamp or matching active administrator membership exists.
+- Inspected the live RLS policy `Nominees and jurisdiction admins read appointment requests`. Despite its name, the predicate allowed only the request creator or an administrator who can administer the approval organization; it did not allow the invited appointee to read their own request. This blocks the invitation page from verifying the nominee after email authentication.
+- Prepared forward-only migration `supabase/migrations/20261208024500_admin_appointment_invitee_read_access.sql`, adding SELECT access only when `invited_user_id = auth.uid()` while preserving requester/approver access. Per the standing database-safety rule, it has not been applied pending explicit owner approval.
+- Simplified existing-member invitation to a passwordless sign-in link and one appointment-confirmation action; removed the extra password/profile setup step. The acceptance action verifies the returned organization membership is active before routing to `/admin`.
+- Updated the Auth callback to leave an existing member profile untouched when processing an invitation link. This prevents a magic-link callback without profile metadata from replacing the member's name and institutional details.
+- Updated the Edge Function to target the nominee's stored Auth user ID, verify the existing account's confirmed email matches the nominated address, and issue a non-account-creating OTP link. It no longer attempts to invite/create a second account or provision a pending administrator membership before acceptance.
+- TypeScript check and `git diff --check` passed. Deno is not installed locally, so the Edge Function was not locally type-checked. No live migration, function deployment, email send, or member/seat/membership mutation was performed.
+- SMTP remains the external blocker: the project uses Supabase built-in SMTP, which is not a general delivery service for NAAS members outside the Supabase organization team. Do not add appointees to that team. Configure an approved custom SMTP provider before testing delivery to a real appointee.

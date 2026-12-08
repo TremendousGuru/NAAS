@@ -244,8 +244,8 @@ The approved model does **not** use shared/default passwords or manually created
 4. The server/database rechecks authority, seat status, confirmed email, completed profile, active membership in an approved ASF/chapter campus, approved institution status and matching jurisdiction (DEC-018).
 5. A nomination request is created and the seat moves to pending approval.
 6. The designated higher authority reviews and approves/rejects according to the hierarchy.
-7. Only after approval should the system issue a secure invitation/activation flow to the existing member identity.
-8. The nominee accepts, signs in with their own credentials, completes any required administrator profile details, and receives the scoped role.
+7. Only after approval should the system request a passwordless sign-in link for the existing member identity.
+8. The nominee opens the link, confirms the appointment once, and receives the scoped role on the same account. Their existing password, member profile and member access remain unchanged.
 9. The seat becomes active only after the required final transition.
 10. Every state change should be auditable.
 
@@ -257,16 +257,20 @@ The approved model does **not** use shared/default passwords or manually created
 
 Each organization's authorized Admin/President may configure its EXCO and nominate eligible ASF members to positions. The immediate parent authority reviews EXCO appointments before activation: National reviews Union EXCO, Union reviews Zone EXCO, and Zone reviews Campus/ASF EXCO. National EXCO and future National leadership transitions are deferred until the authorized National oversight body is formally named; no National Admin may self-approve or bypass this boundary (DEC-019/020).
 
-Do not bypass the approval hierarchy. Do not create a seat ad hoc if the approved seat already exists. Do not activate a seat at nomination time. Do not email or store a shared password. Invite the existing member identity and let the person authenticate/set their own credentials.
+Do not bypass the approval hierarchy. Do not create a seat ad hoc if the approved seat already exists. Do not activate a seat at nomination time. Do not email or store a shared password. Invite the existing member identity and let the person authenticate with their existing credentials.
 
 ### Current known operational limitation
 The database function defect was corrected on 30 November 2026. The previous UI error text (“The nomination could not be submitted. Confirm your authority and that the seat is still reserved”) was generic and obscured the real RPC failure. The follow-up migration `20261208004723_admin_appointments_require_active_asf_membership.sql` is applied to the connected Supabase project. It enforces confirmed email, completed profile, active membership in an approved ASF/chapter campus and matching jurisdiction in both candidate lookup and nomination submission. The functions and authenticated execute grants were verified after application. If a candidate list is empty, inspect membership, classification and eligibility rather than relaxing security checks.
 
 The onboarding UI must disambiguate its `org_units` embeds with the `org_admin_seats_org_id_fkey` relationship. `org_admin_seats` also references `org_units` through `approval_org_id`; omitting the target-seat foreign key causes PostgREST `PGRST201` and prevents the reserved-seat and appointment-request lists from loading. This selector fix was recorded on 8 December 2026.
 
-The appointment flow does not create an in-app notification. After approval, the authorized approver sends a Supabase Auth email; an existing member receives a passwordless sign-in link and must accept the appointment and complete secure account setup before the administrator membership activates. The owner confirmed Supabase's built-in SMTP is in use during development, with custom SMTP deferred until public-launch preparation or Church Leaders' approval. Supabase's built-in SMTP sends only to pre-authorized Supabase organization team addresses; NAASCONNECT/ASF membership does not grant this access, and members must not be added to the Supabase team to bypass the restriction. See [Supabase Auth custom SMTP guidance](https://supabase.com/docs/guides/auth/auth-smtp).
+The appointment flow does not create an in-app notification. After approval, the authorized approver requests a passwordless Supabase Auth sign-in link for the existing member account. The nominee opens the link and confirms once; no new password or administrator profile is required, and the member's existing account remains in use.
 
-A recent Union request was approved but remained `approved` with no `invited_at`, despite the UI reporting “Invitation sent.” The checked logs show no matching invitation invocation or Auth email event. Do not resend until SMTP delivery and the request state are reconciled; the local action now verifies the persisted `invited` state before showing success.
+The owner confirmed Supabase's built-in SMTP is in use during development, with custom SMTP deferred until public-launch preparation or Church Leaders' approval. Supabase's built-in SMTP sends only to pre-authorized Supabase organization team addresses; NAASCONNECT/ASF membership does not grant this access, and members must not be added to the Supabase team to bypass the restriction. See [Supabase Auth custom SMTP guidance](https://supabase.com/docs/guides/auth/auth-smtp).
+
+The live request last checked on 8 December 2026 remained `approved`; its seat was `awaiting_appointee`, with no invitation/acceptance timestamps and no active matching administrator membership. No matching invitation-function/Auth email event appeared in the checked logs. A live RLS policy named “Nominees and jurisdiction admins read appointment requests” did not actually grant the invited appointee SELECT access: it allowed only the requester or a scoped administrator. The local forward migration `20261208024500_admin_appointment_invitee_read_access.sql` adds the narrowly scoped `invited_user_id = auth.uid()` condition; it has not been applied to Supabase pending owner approval.
+
+The local implementation also avoids changing an existing member's profile when the Auth link returns and replaces the separate profile/password form with one appointment confirmation. These changes have not yet been deployed. Do not claim the live end-to-end appointment works until the migration/function are deployed and SMTP can deliver to the intended recipient.
 
 ---
 

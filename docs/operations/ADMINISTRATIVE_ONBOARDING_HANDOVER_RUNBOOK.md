@@ -23,8 +23,8 @@ The first National administrator is a special bootstrap because there is no acti
 Handover procedure:
 1. The NAAS/church owner or designated governing authority confirms the identity and authority of the person who is to become the first National President.
 2. A designated technical custodian performs the documented, audited first-seat bootstrap using the approved server-side administrative process. The custodian must not use a public signup form, shared password, or browser-exposed service-role key.
-3. The appointee receives an invitation at their verified personal/official email.
-4. The appointee opens the invitation, signs in using that exact email, sets their own password, completes their profile, and accepts the appointment.
+3. The appointee receives a secure sign-in link at the verified email on their existing NAASCONNECT account.
+4. The appointee opens the link and confirms the appointment once. Their existing password and member profile remain unchanged.
 5. The system activates the National administrator membership only after verifying the invited user, invitation state and appointment. The National workspace becomes accessible.
 
 The first bootstrap is an operational dependency; it is not completed merely because the National login page exists.
@@ -37,16 +37,16 @@ The first bootstrap is an operational dependency; it is not completed merely bec
 3. They select a reserved seat for one of the three Union Conferences and enter the nominee's name and email.
 4. The nomination is submitted to the approval authority recorded for that seat.
 5. The authorized reviewer approves or rejects it. Rejections require a reason and are recorded.
-6. After approval, the authorized administrator sends the secure invitation.
-7. The nominee uses the invited email, sets a personal password, completes their profile and accepts.
+6. After approval, the authorized administrator requests the secure sign-in link.
+7. The nominee opens the link and confirms the appointment; no new password or profile is required.
 8. The Union administrator assignment is activated and the Union workspace becomes available for that Union only.
 
 ### Union → Zone Presidents
 1. Each Union President signs into their own Union portal.
 2. They nominate Zone Presidents only for seats belonging to their own Union.
 3. The nomination is reviewed by the approval authority defined for the relevant Zone seat.
-4. After approval, an invitation is sent.
-5. The nominee accepts, sets a personal password and completes their profile.
+4. After approval, the nominee receives a secure sign-in link.
+5. The nominee confirms the appointment using their existing account.
 6. The Zone administrator assignment activates, scoped to that Zone and its authorized descendants.
 
 The Union portal must not expose another Union's seats or data. The National portal must not allow a Union administrator to act as National.
@@ -55,21 +55,19 @@ The Union portal must not expose another Union's seats or data. The National por
 1. The Zone President opens Administrator onboarding.
 2. They nominate the appropriate campus/university or local-church administrator for an existing organization under their Zone.
 3. The parent-level authority reviews the appointment.
-4. After approval, the nominee receives an invitation and completes the same secure acceptance process.
+4. After approval, the nominee receives a secure sign-in link and confirms the appointment using their existing account.
 5. The activated administrator can manage only the assigned campus or church workspace.
 
 The organization record must exist and be linked to the correct parent Zone before the appointment can be completed. Do not create duplicate organizations to work around a missing record; correct the hierarchy record through the approved data-maintenance process.
 
 ## 4. What the nominee experiences
 
-The invitation email contains a secure link. The nominee:
-1. Opens the link and signs in with the exact invited email address.
-2. Is checked against the invitation's user ID, email and current status.
-3. Completes their name and phone details.
-4. Creates and confirms a personal password (minimum 12 characters in the current completion form).
-5. Accepts the appointment.
-6. The server-side activation function activates the reserved administrator assignment.
-7. On subsequent sign-in, they choose their portal and are sent to the workspace associated with their active assignment.
+The invitation email contains a secure sign-in link. The nominee:
+1. Opens the link in the same browser and device they use for NAASCONNECT.
+2. Is checked against the invitation's user ID, verified email and current status.
+3. Confirms the appointment once.
+4. The server activates only the approved administrator assignment on the existing account.
+5. They are taken directly to the administration workspace; their member password and profile do not change.
 
 A member account, a Zone account, and a Union account are not interchangeable. If one person is formally appointed to more than one scope, the database must hold each authorized assignment; access to each scope is still checked independently.
 
@@ -102,14 +100,21 @@ Do not invent EXCO names, create dummy profiles, or appoint someone without the 
 - Authenticated RPC boundaries for nomination and review.
 - JWT-protected Edge Function for invitations and activation.
 - Administrator onboarding UI at `/admin/onboarding`.
-- Invitation acceptance/profile/password completion UI at `/admin/invitation/complete`.
+- One-step appointment confirmation at `/admin/invitation`; `/admin/invitation/complete` remains a compatibility redirect.
 - Portal-specific login entry points and role/organization assignment checks.
 - Executive portfolio and leadership handover backend plus the management interface.
 - Server-side checks that the invite belongs to the signed-in user and invited email.
 
+### Current implementation and live verification — 8 December 2026
+- A read-only live check found the recent Union appointment still `approved`; its seat is `awaiting_appointee`, with no invitation/acceptance timestamps and no matching active administrator membership.
+- The live appointment SELECT policy did not include `invited_user_id`, so an appointee could not read their own invitation after following the secure link. The forward-only policy correction is in `supabase/migrations/20261208024500_admin_appointment_invitee_read_access.sql`; it is not applied pending explicit owner approval.
+- The local code now uses a non-account-creating OTP for the already-verified nominee, preserves their existing profile during Auth callback, and replaces the separate password/profile form with one confirmation step. It has not been deployed.
+- Supabase built-in SMTP is still the development setup and only sends to pre-authorized Supabase organization team addresses. It cannot be used to guarantee delivery to ordinary NAASCONNECT members. Do not add appointees to the Supabase project team; configure an approved custom SMTP provider before real external invitations.
+
 ### Still required before operational handover
 - Fix the currently failing GitHub TypeScript quality gate and obtain a passing production build and Playwright run.
 - Verify production Supabase Auth email/SMTP, Site URL, redirect allow-list and Edge Function `APP_ORIGIN`; send and accept a real test invitation.
+- Apply the invited-appointee RLS migration only after the owner explicitly approves the exact SQL and security scope; deploy the matching Edge Function and verify the invitation path afterward.
 - Complete the separately controlled first National President bootstrap after written/recorded authority verification.
 - Run end-to-end tests with designated test accounts at National, each Union, a Zone, a campus/church and an ordinary member. Verify cross-scope denials.
 - Confirm the canonical list of all 20 Zones and their parent-union mapping, plus campuses/churches and parent mappings, against the approved organizational records.

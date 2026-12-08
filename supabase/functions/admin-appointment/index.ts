@@ -13,7 +13,11 @@ const json = (body: unknown, status = 200) =>
     headers: { ...cors, "Content-Type": "application/json" },
   });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const APPROVER_ROLES = ["national_admin", "union_admin", "zone_admin"];
+const TARGET_TYPES: Record<string, { targetType: string; approvalType: string; approvalRole: string }> = {
+  union_admin: { targetType: "union", approvalType: "national", approvalRole: "national_admin" },
+  zone_admin: { targetType: "zone", approvalType: "union", approvalRole: "union_admin" },
+  campus_admin: { targetType: "campus", approvalType: "zone", approvalRole: "zone_admin" },
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -53,7 +57,7 @@ Deno.serve(async (req) => {
   if (body.action === "invite") {
     const { data: request, error: requestError } = await userClient
       .from("admin_appointment_requests")
-      .select("id,seat_id,nominee_name,nominee_email,status,reviewed_by,reviewed_at")
+      .select("id,seat_id,nominee_email,nominee_user_id,status,reviewed_by,reviewed_at")
       .eq("id", body.request_id)
       .maybeSingle();
 
@@ -74,6 +78,22 @@ Deno.serve(async (req) => {
       return json({ error: "Administrator seat is not ready" }, 409);
     }
 
+    const hierarchy = TARGET_TYPES[seat.admin_role];
+    if (!hierarchy) return json({ error: "This administrator seat cannot be invited through this workflow" }, 409);
+    const { data: organizations, error: organizationError } = await admin
+      .from("org_units")
+      .select("id,org_type")
+      .in("id", [seat.org_id, seat.approval_org_id]);
+    const targetOrg = organizations?.find((org) => org.id === seat.org_id);
+    const approvalOrg = organizations?.find((org) => org.id === seat.approval_org_id);
+    if (
+      organizationError ||
+      targetOrg?.org_type !== hierarchy.targetType ||
+      approvalOrg?.org_type !== hierarchy.approvalType
+    ) {
+      return json({ error: "The administrator seat does not match the approval hierarchy" }, 409);
+    }
+
     // A request's creator can still read it after losing their admin role.
     // Re-check active authority at the seat's approval organization at invite
     // time, rather than relying on the requester's historical SELECT access.
@@ -83,7 +103,7 @@ Deno.serve(async (req) => {
       .eq("org_id", seat.approval_org_id)
       .eq("user_id", user.id)
       .eq("status", "active")
-      .in("role", APPROVER_ROLES)
+      .eq("role", hierarchy.approvalRole)
       .maybeSingle();
 
     if (authorityError || !authority) {
@@ -93,81 +113,49 @@ Deno.serve(async (req) => {
     const configuredAppOrigin = Deno.env.get("APP_ORIGIN");
     if (!configuredAppOrigin) return json({ error: "APP_ORIGIN is not configured" }, 500);
 
+    if (!request.nominee_user_id) {
+      return json({ error: "The nominee is not linked to a verified member account." }, 409);
+    }
+
+    const { data: nomineeResult, error: nomineeError } = await admin.auth.admin.getUserById(
+      request.nominee_user_id,
+    );
+    const nominee = nomineeResult?.user;
+    if (
+      nomineeError ||
+      !nominee ||
+      !nominee.email_confirmed_at ||
+      (nominee.email ?? "").toLowerCase() !== request.nominee_email.toLowerCase()
+    ) {
+      return json({ error: "The approved nominee account could not be verified." }, 409);
+    }
+
     const redirectTo = new URL(
       "/auth/callback?next=" +
         encodeURIComponent("/admin/invitation?request_id=" + request.id),
       configuredAppOrigin,
     ).toString();
 
-    // A nominee may already be a registered NAAS member. Supabase's
-    // invite endpoint rejects confirmed accounts, so support both paths:
-    // new users receive an invite; existing confirmed users receive a
-    // passwordless sign-in link to the same verified email address.
-    let invitedUserId: string | null = null;
-    const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
-      request.nominee_email,
-      {
-        options: {
-          redirectTo,
-          data: {
-            full_name: request.nominee_name,
-            naasconnect_admin_request: request.id,
-          },
-        },
+    const emailClient = createClient(url, anon, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: linkError } = await emailClient.auth.signInWithOtp({
+      email: request.nominee_email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: redirectTo,
       },
-    );
-
-    if (!inviteError && invitation.user) {
-      invitedUserId = invitation.user.id;
-    } else {
-      let existingUser: { id: string; email?: string; email_confirmed_at?: string | null } | null = null;
-      // Admin listUsers is paginated. Search server-side in bounded pages
-      // without exposing whether an address exists to the requesting admin.
-      for (let page = 1; page <= 50; page += 1) {
-        const { data: usersPage, error: usersError } = await admin.auth.admin.listUsers({
-          page,
-          perPage: 1000,
-        });
-        if (usersError) {
-          return json({ error: "Could not verify the nominee account. Please retry later." }, 502);
-        }
-        existingUser = usersPage.users.find(
-          (candidate) => (candidate.email ?? "").toLowerCase() === request.nominee_email.toLowerCase(),
-        ) ?? null;
-        if (existingUser || usersPage.users.length < 1000) break;
-      }
-
-      if (!existingUser || !existingUser.email_confirmed_at) {
-        return json({ error: inviteError?.message ?? "The nominee account could not be invited." }, 502);
-      }
-
-      const emailClient = createClient(url, anon, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-      const { error: linkError } = await emailClient.auth.signInWithOtp({
-        email: request.nominee_email,
-        options: {
-          shouldCreateUser: false,
-          emailRedirectTo: redirectTo,
-        },
-      });
-      if (linkError) {
-        return json({ error: "Could not send the secure sign-in link to the existing member." }, 502);
-      }
-      invitedUserId = existingUser.id;
+    });
+    if (linkError) {
+      return json({ error: "Could not send the secure sign-in link to the existing member." }, 502);
     }
 
-    if (!invitedUserId) return json({ error: "Invitation could not be associated with a user account." }, 502);
-
     const now = new Date().toISOString();
-    // Record the invited identity before membership provisioning. Acceptance
-    // below is idempotent and can safely complete membership provisioning if
-    // this first pending-membership write fails.
     const { error: requestUpdateError } = await admin
       .from("admin_appointment_requests")
       .update({
         status: "invited",
-        invited_user_id: invitedUserId,
+        invited_user_id: nominee.id,
         invited_at: now,
       })
       .eq("id", request.id)
@@ -175,34 +163,11 @@ Deno.serve(async (req) => {
 
     if (requestUpdateError) {
       return json({
-        error: "Invitation sent, but the appointment record needs administrator reconciliation",
+        error: "The sign-in link may have been sent, but the appointment record needs administrator reconciliation",
       }, 500);
     }
 
-    const { error: membershipError } = await admin
-      .from("org_memberships")
-      .upsert({
-        org_id: seat.org_id,
-        user_id: invitedUserId,
-        role: seat.admin_role,
-        status: "pending",
-        approved_by: request.reviewed_by,
-        approved_at: request.reviewed_at,
-        joined_at: null,
-      }, { onConflict: "org_id,user_id" });
-
-    if (membershipError) {
-      // Do not invite again: the request is already marked invited. The
-      // invitee's acceptance path will create/activate the scoped membership.
-      return json({
-        ok: true,
-        status: "invited",
-        email: request.nominee_email,
-        warning: "Membership will be provisioned when the invitee accepts",
-      });
-    }
-
-    return json({ ok: true, status: "invited", email: request.nominee_email });
+    return json({ ok: true, status: "invited" });
   }
 
   if (body.action === "accept") {
@@ -220,7 +185,6 @@ Deno.serve(async (req) => {
     ) {
       return json({ error: "Invitation does not belong to this account" }, 403);
     }
-    if (request.status === "accepted") return json({ ok: true, status: "active" });
     if (!request.reviewed_by || !request.reviewed_at) {
       return json({ error: "The approved appointment record is incomplete" }, 409);
     }
@@ -236,8 +200,7 @@ Deno.serve(async (req) => {
     }
 
     const now = new Date().toISOString();
-    // Upsert makes acceptance retry-safe if an earlier attempt stopped after
-    // the invite was recorded but before the pending membership was created.
+    // Upsert makes acceptance retry-safe if an earlier attempt stopped during activation.
     const { error: membershipError } = await admin
       .from("org_memberships")
       .upsert({
@@ -260,17 +223,19 @@ Deno.serve(async (req) => {
 
     if (seatUpdateError) return json({ error: "Membership active; administrator seat reconciliation required" }, 500);
 
-    const { error: requestUpdateError } = await admin
-      .from("admin_appointment_requests")
-      .update({ status: "accepted", accepted_at: now })
-      .eq("id", request.id)
-      .eq("status", "invited");
+    if (request.status === "invited") {
+      const { error: requestUpdateError } = await admin
+        .from("admin_appointment_requests")
+        .update({ status: "accepted", accepted_at: now })
+        .eq("id", request.id)
+        .eq("status", "invited");
 
-    if (requestUpdateError) {
-      return json({ error: "Membership active; appointment status reconciliation required" }, 500);
+      if (requestUpdateError) {
+        return json({ error: "Membership active; appointment status reconciliation required" }, 500);
+      }
     }
 
-    return json({ ok: true, status: "active" });
+    return json({ ok: true, status: "active", org_id: seat.org_id, admin_role: seat.admin_role });
   }
 
   return json({ error: "action must be invite or accept" }, 400);
