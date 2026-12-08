@@ -1,0 +1,88 @@
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html,
+body,
+body * {
+  font-family: var(--font-sans) !important;
+}
+
+body {
+  font-weight: 450;
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+p,
+li,
+label {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+small,
+figcaption {
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+
+h1,
+.heading-2xl {
+  font-weight: 650 !important;
+  font-size: 30px !important;
+  line-height: 32px !important;
+  letter-spacing: -0.02em !important;
+}
+
+h2,
+.heading-xl {
+  font-weight: 650 !important;
+  font-size: 24px !important;
+  line-height: 28px !important;
+  letter-spacing: -0.02em !important;
+}
+
+h3,
+.heading-lg {
+  font-weight: 650 !important;
+  font-size: 20px !important;
+  line-height: 24px !important;
+  letter-spacing: -0.01em !important;
+}
+
+button,
+.label-medium {
+  font-weight: 550 !important;
+}
+
+button {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+input,
+select,
+textarea {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+button,
+input,
+select,
+textarea {
+  letter-spacing: normal;
+}
+
+code,
+pre,
+code *,
+pre * {
+  font-family: var(--font-mono) !important;
+  font-weight: 400 !important;
+}

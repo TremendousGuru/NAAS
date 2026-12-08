@@ -33,7 +33,7 @@ The project has a substantial application and database foundation. The live Supa
 | Project domain | https://naasconnect-tech.vercel.app | Configured project domain; do not assume production promotion from this alone |
 | Vercel project | `naasconnect-tech` / `prj_FgwdaIsZYFLiXFBvR9dDLUMSpvH5` | Team `Tredex-Texh` |
 | Supabase | `NAAS` / `csytneubatlaakpmnsfk` | Region `eu-west-1`, status `ACTIVE_HEALTHY` |
-| Latest recorded migration | `20261130070517_fix_admin_nomination_valid_candidate_control_flow` | Present in live migration history |
+| Latest recorded migration | `20261208052743_admin_appointments_in_app_acceptance` | Applied to live Supabase on 8 Dec 2026 |
 | Latest recorded application commit | `4497ad12338c5c0d4e166c3650c9022ffb2d9a76` | Deployment source; re-check GitHub HEAD before new work |
 
 The live deployment record says `READY`; the deployment target field is null (preview/non-production). Do not describe it as a production release or production promotion unless the Vercel deployment record explicitly says so.
@@ -47,6 +47,7 @@ The goal is one connected system—not separate mini-sites or disconnected admin
 ### 2.1 Public-facing experience
 - NAASCONNECT public landing pages and organizational information.
 - Publicly available, appropriately approved news, announcements and events.
+- Owner-confirmed Bible and study-guide literature is readable without signing in; future published literature belongs in this same public resources library.
 - Clear entry points for member registration/sign-in and administrative sign-in.
 - Public content must be driven by approved/published records, not hardcoded demo content.
 
@@ -244,8 +245,8 @@ The approved model does **not** use shared/default passwords or manually created
 4. The server/database rechecks authority, seat status, confirmed email, completed profile, active membership in an approved ASF/chapter campus, approved institution status and matching jurisdiction (DEC-018).
 5. A nomination request is created and the seat moves to pending approval.
 6. The designated higher authority reviews and approves/rejects according to the hierarchy.
-7. Only after approval should the system request a passwordless sign-in link for the existing member identity.
-8. The nominee opens the link, confirms the appointment once, and receives the scoped role on the same account. Their existing password, member profile and member access remain unchanged.
+7. Approval creates an in-app notification for the nominee. An optional passwordless email sign-in link may supplement it, but email is not required for acceptance.
+8. The nominee signs in to their existing confirmed account, reviews the appointment in-app and explicitly accepts it. Their existing password, member profile and member access remain unchanged.
 9. The seat becomes active only after the required final transition.
 10. Every state change should be auditable.
 
@@ -264,13 +265,15 @@ The database function defect was corrected on 30 November 2026. The previous UI 
 
 The onboarding UI must disambiguate its `org_units` embeds with the `org_admin_seats_org_id_fkey` relationship. `org_admin_seats` also references `org_units` through `approval_org_id`; omitting the target-seat foreign key causes PostgREST `PGRST201` and prevents the reserved-seat and appointment-request lists from loading. This selector fix was recorded on 8 December 2026.
 
-The appointment flow does not create an in-app notification. After approval, the authorized approver requests a passwordless Supabase Auth sign-in link for the existing member account. The nominee opens the link and confirms once; no new password or administrator profile is required, and the member's existing account remains in use.
+The owner approved applying the forward-only in-app acceptance migration. Supabase applied version `20261208052743_admin_appointments_in_app_acceptance`; the migration adds nominee-only read access, creates an approval notification, and backfills the notice for existing eligible requests. The `admin-appointment` Edge Function is deployed as version 10 with JWT verification enabled.
+
+Migration `20261208060017_admin_appointment_acceptance_welcome_notification` is also applied. It adds a deduplicated in-app welcome notice after the database records acceptance, seat activation and matching active membership. It does not send an active-access welcome for an appointment that is merely approved.
 
 The owner confirmed Supabase's built-in SMTP is in use during development, with custom SMTP deferred until public-launch preparation or Church Leaders' approval. Supabase's built-in SMTP sends only to pre-authorized Supabase organization team addresses; NAASCONNECT/ASF membership does not grant this access, and members must not be added to the Supabase team to bypass the restriction. See [Supabase Auth custom SMTP guidance](https://supabase.com/docs/guides/auth/auth-smtp).
 
-The live request last checked on 8 December 2026 remained `approved`; its seat was `awaiting_appointee`, with no invitation/acceptance timestamps and no active matching administrator membership. No matching invitation-function/Auth email event appeared in the checked logs. A live RLS policy named “Nominees and jurisdiction admins read appointment requests” did not grant the invited appointee SELECT access: it allowed only the requester or a scoped administrator. With owner approval, migration `20261208025315_admin_appointment_invitee_read_access.sql` added the narrowly scoped `invited_user_id = auth.uid()` condition. The updated `admin-appointment` Edge Function is deployed as version 8 with JWT verification enabled. The Next.js app changes remain local to the cumulative branch and are not deployed to Vercel.
+The Union Admin nominee has now accepted successfully through the refreshed local preview. Supabase confirms the appointment is `accepted`, the seat is `active`, and the nominee's matching `union_admin` membership is `active`. Edge Function version 10 returned HTTP 200 at 06:06:27 UTC. The acceptance trigger created the deduplicated “Welcome to your Union Admin workspace” notification with a dashboard link and guidance about navigation, Union scope and the separate Member workspace. This controlled nominee acceptance is verified; the Next.js frontend remains local and is not deployed to Vercel.
 
-The local implementation also avoids changing an existing member's profile when the Auth link returns and replaces the separate profile/password form with one appointment confirmation. These changes have not yet been deployed. Do not claim the live end-to-end appointment works until the migration/function are deployed and SMTP can deliver to the intended recipient.
+The local implementation also avoids changing an existing member's profile when an Auth link returns and replaces the separate profile/password form with one appointment confirmation. Email delivery is optional for this workflow and remains constrained by the current built-in SMTP setup. Do not claim the live end-to-end appointment works until the migration/function are deployed and a controlled nominee acceptance test passes.
 
 ---
 
@@ -412,9 +415,9 @@ Last detailed snapshot recorded zero published events and zero news articles, wi
 Prior audit found client-side media size labels and server-side limits did not always match (community/event upload policy). Establish one documented limit per media type and enforce it consistently in client, server action, storage policy and UI. Validate MIME type, file size and ownership; do not rely on filename extension alone.
 
 ### P1 — Bible and lesson-study reading experience
-The member Resources route previously linked to `/kjv.pdf` and the lesson-study PDF at URLs that returned 404. The PDFs remain source assets in the repository; the approved direction is to build an in-app Bible reader with book/chapter/verse navigation and search, and a lesson library organized by weeks, days and topics.
+The member Resources route previously linked to `/kjv.pdf` and the lesson-study PDF at URLs that returned 404. The current branch now has a public KJV reader at `/resources/bible`, with generated data for the approved 66-book canon, chapter navigation and scripture search; `/resources` is also in the public navigation.
 
-The supplied KJV edition includes the Apocrypha, but the approved reader should expose the standard 66-book canon only. Lesson guides are uploaded and prepared by a National Admin and remain drafts until at least two distinct active Union Admin users from two different Unions approve them. Publishing must be unavailable before that threshold and enforced server-side/database-side. No live schema or migration change is authorized by recording this requirement alone.
+The supplied KJV edition includes the Apocrypha, but the reader exposes the standard 66-book canon only. The owner confirms distribution rights for the supplied literature. The Q4 2026 study guide is now available publicly at `/resources/study-guide` as an embedded, downloadable PDF with a 13-lesson index. New guide publications still follow the National preparation and two-distinct-Union approval process in DEC-017, and all published resources must be publicly readable without an account. The Inter typography specification is applied globally from the root application layout.
 
 ### P1 — Institution organization integration
 The last recorded snapshot reported all 365 approved institutions mapped and linked to campus org units, correcting the earlier separation. Reconfirm no missing/duplicate mappings. Maintain one canonical institution ID across profile, campus org unit, directories and admin seat.

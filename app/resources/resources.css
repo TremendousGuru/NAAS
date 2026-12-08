@@ -1,0 +1,75 @@
+.study-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.study-guide-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid #d6dfd9;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.study-guide-actions a:first-child {
+  border-color: var(--naas-forest);
+  background: var(--naas-forest);
+  color: #fff;
+}
+
+.study-guide-lessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.6rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.study-guide-lessons a {
+  display: block;
+  height: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--naas-border);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.study-guide-lessons span,
+.study-guide-lessons small {
+  display: block;
+}
+
+.study-guide-lessons small {
+  margin-top: 0.25rem;
+  color: #68736d;
+}
+
+.study-guide-document {
+  display: block;
+  width: 100%;
+  height: min(68rem, 78vh);
+  min-height: 38rem;
+  border: 1px solid var(--naas-border);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.study-guide-reader-help {
+  margin: 0 0 0.75rem;
+  color: var(--naas-muted);
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+
+@media (max-width: 640px) {
+  .study-guide-document {
+    height: 65vh;
+    min-height: 24rem;
+  }
+}

@@ -62,7 +62,7 @@ export default async function NotificationsPage({searchParams}:{searchParams:Pro
         <Link href="/app" className="directory-back">← Member workspace</Link>
         <span className="directory-kicker">NAASCONNECT NIGERIA · UPDATES</span>
         <h1>Notifications</h1>
-        <p>Event announcements, event registrations, membership decisions and leadership workflow updates for your account.</p>
+        <p>Event announcements, membership decisions, leadership updates and actions waiting for your response.</p>
       </header>
       {params.result&&<p className="portal-inline-success" role="status">{params.result==="read"?"Notification marked as read.":"Notification update: "+params.result}</p>}
       {error ? (
@@ -72,7 +72,7 @@ export default async function NotificationsPage({searchParams}:{searchParams:Pro
       ) : (
         <div className="directory-card-grid">
           {appNotifications.map(notification=><article className="directory-card" key={notification.id}>
-            <div className="directory-card-top"><span className="directory-org-mark">NAAS</span><span className="directory-active-label">{notification.read_at?"Read":"New event update"}</span></div>
+            <div className="directory-card-top"><span className="directory-org-mark">NAAS</span><span className="directory-active-label">{notification.read_at?"Read":notification.notification_type==="admin_appointment_approved"?"Action required":notification.notification_type==="admin_appointment_accepted"?"Welcome":"New event update"}</span></div>
             <h3>{notification.title}</h3><p className="directory-description">{notification.body}</p>
             <div className="directory-meta"><span>{new Date(notification.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</span>{notification.event_id&&<span>Event update</span>}</div>
             <div className="directory-meta"><Link href={notification.href}>Open update →</Link>{!notification.read_at&&<form action={markUserNotificationRead}><input type="hidden" name="notification_id" value={notification.id}/><button type="submit">Mark as read</button></form>}</div>

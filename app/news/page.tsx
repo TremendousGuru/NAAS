@@ -15,7 +15,7 @@ export default async function PublicNewsPage(){
   return {...article,cover_url:data?.signedUrl??null};
  }));
  const featured=articles[0]??null;
- return <main className="min-h-screen bg-white text-slate-800"><PublicSiteHeader/><section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
+ return <main className="public-content-page min-h-screen bg-white text-slate-800"><PublicSiteHeader/><section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
   <span className="text-[10px] font-extrabold tracking-[.2em] text-amber-700">NAASCONNECT · NEWSROOM</span>
   <div className="mt-5 flex flex-col gap-5 md:flex-row md:items-end md:justify-between"><div><h1 className="max-w-3xl text-4xl font-extrabold tracking-tight text-slate-900 sm:text-6xl">News, stories & official updates.</h1><p className="mt-5 max-w-2xl text-base leading-8 text-slate-600">Read official NAAS Nigeria announcements, features, reports and updates from across the association.</p></div><Link href="/login?mode=signup" className="inline-flex w-fit rounded-full bg-slate-900 px-6 py-3 text-sm font-bold text-white">Join NAASCONNECT</Link></div>
   {error?<div className="mt-12 rounded-2xl border border-amber-200 bg-amber-50 p-7"><h2 className="text-xl font-bold">The newsroom is temporarily unavailable.</h2><p className="mt-2 text-sm text-slate-600">Please refresh this page later.</p></div>

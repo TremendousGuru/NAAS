@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bell, BookOpen, CalendarDays, Church, Compass, Home, LogOut,
-  MoreHorizontal, Newspaper, Plus, Settings, ShieldCheck, UserCircle, Users, X,
+  MessageCircle, MoreHorizontal, Newspaper, Plus, Settings, ShieldCheck, UserCircle, Users, X,
 } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/client";
@@ -19,6 +19,7 @@ const primary = [
 
 const destinations = [
   { label: "My membership", href: "/app/membership", icon: UserCircle },
+  { label: "Community chat", href: "/app/chat", icon: MessageCircle },
   { label: "Campus fellowships", href: "/app/directory?type=campus", icon: Users },
   { label: "Church directory", href: "/app/directory?type=church", icon: Church },
   { label: "News & announcements", href: "/app/news", icon: Newspaper },

@@ -247,11 +247,21 @@ export async function acceptAdminInvitation(formData: FormData) {
   });
   if (error || !data?.ok || data.status !== "active" || !UUID.test(data.org_id ?? "") ||
       typeof data.admin_role !== "string") {
+    let responseCode: string | undefined;
+    let responseStatus: number | undefined;
+    if (error && "context" in error && error.context instanceof Response) {
+      responseStatus = error.context.status;
+      const errorBody: unknown = await error.context.clone().json().catch(() => null);
+      if (errorBody && typeof errorBody === "object" && "code" in errorBody &&
+          typeof errorBody.code === "string") {
+        responseCode = errorBody.code;
+      }
+    }
     console.error("[NAASCONNECT] admin appointment acceptance failed", {
       actorId: user.id, requestId, errorName: error?.name, errorMessage: error?.message,
-      responseStatus: data?.status,
+      responseStatus: responseStatus ?? data?.status, responseCode,
     });
-    redirect("/admin/invitation?request_id=" + requestId + "&result=failed");
+    redirect("/admin/invitation?request_id=" + requestId + "&result=" + (responseCode ?? "failed"));
   }
   const { data: membership, error: membershipError } = await supabase
     .from("org_memberships")
@@ -272,6 +282,100 @@ export async function acceptAdminInvitation(formData: FormData) {
   redirect("/admin");
 }
 
+export async function saveOrganizationPublicProfile(formData: FormData) {
+  const orgId = String(formData.get("org_id") ?? "").trim();
+  const about = String(formData.get("about") ?? "").trim().slice(0, 3000);
+  const contactEmail = String(formData.get("contact_email") ?? "").trim().toLowerCase();
+  const websiteUrl = String(formData.get("website_url") ?? "").trim();
+  const whatsappUrl = String(formData.get("whatsapp_url") ?? "").trim();
+  const publish = formData.get("is_published") === "on";
+  const requestedLogoPath = String(formData.get("logo_path") ?? "").trim();
+  const requestedCoverPath = String(formData.get("cover_path") ?? "").trim();
+  const profileRedirect = (result: string): never =>
+    redirect("/admin/organizations?org=" + encodeURIComponent(orgId) + "&profile=" + result);
+  if (!UUID.test(orgId) || (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))) {
+    profileRedirect("invalid");
+  }
+  const validMediaPath = (path: string, type: string) => !path ||
+    new RegExp(`^${orgId}/${type}/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp)$`, "i").test(path);
+  if (!validMediaPath(requestedLogoPath, "logo") || !validMediaPath(requestedCoverPath, "cover")) {
+    profileRedirect("media-invalid");
+  }
+  for (const value of [websiteUrl, whatsappUrl]) {
+    if (value) {
+      try {
+        if (!["http:", "https:"].includes(new URL(value).protocol)) profileRedirect("invalid");
+      } catch {
+        profileRedirect("invalid");
+      }
+    }
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+  const { data: current, error: currentError } = await supabase
+    .from("organization_public_profiles")
+    .select("logo_path,cover_path")
+    .eq("org_id", orgId)
+    .maybeSingle();
+  if (currentError || !current) {
+    profileRedirect("unavailable");
+    return;
+  }
+
+  const logoPath = requestedLogoPath || current.logo_path;
+  const coverPath = requestedCoverPath || current.cover_path;
+  const uploaded = [requestedLogoPath, requestedCoverPath].filter((path): path is string =>
+    !!path && path !== current.logo_path && path !== current.cover_path
+  );
+  const cleanupUploads = async () => {
+    if (uploaded.length) await supabase.storage.from("organization-public-media").remove(uploaded);
+  };
+  const { error } = await supabase.rpc("save_organization_public_profile", {
+    p_org_id: orgId,
+    p_logo_path: logoPath,
+    p_cover_path: coverPath,
+    p_about: about,
+    p_contact_email: contactEmail || null,
+    p_website_url: websiteUrl || null,
+    p_whatsapp_url: whatsappUrl || null,
+    p_is_published: publish,
+  });
+  if (error) {
+    await cleanupUploads();
+    console.error("[NAASCONNECT] organization public profile update failed", {
+      actorId: user.id, orgId, code: error.code, message: error.message,
+    });
+    profileRedirect("save-failed");
+  }
+  const oldPaths = [
+    ...(requestedLogoPath && current.logo_path && requestedLogoPath !== current.logo_path ? [current.logo_path] : []),
+    ...(requestedCoverPath && current.cover_path && requestedCoverPath !== current.cover_path ? [current.cover_path] : []),
+  ].filter((path): path is string => !!path && path.startsWith(`${orgId}/`));
+  if (oldPaths.length) await supabase.storage.from("organization-public-media").remove(oldPaths);
+  revalidatePath("/admin/organizations");
+  revalidatePath("/organizations");
+  revalidatePath("/organizations/" + orgId);
+  profileRedirect("saved");
+}
+
+export async function createOrganizationChatRoom(formData: FormData) {
+  const orgId = String(formData.get("org_id") ?? "").trim();
+  if (!UUID.test(orgId)) redirect("/admin/organizations?chat=invalid");
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+  const { data: roomId, error } = await supabase.rpc("create_organization_chat_room", { p_org_id: orgId });
+  if (error || typeof roomId !== "string" || !UUID.test(roomId)) {
+    console.error("[NAASCONNECT] organization chat room creation failed", {
+      actorId: user.id, orgId, code: error?.code, message: error?.message,
+    });
+    redirect("/admin/organizations?org=" + orgId + "&chat=failed");
+  }
+  revalidatePath("/admin/organizations");
+  redirect("/admin/organizations?org=" + orgId + "&chat=created");
+}
 
 export async function reviewInstitutionVerification(formData: FormData) {
   const queueId = String(formData.get("queue_id") ?? "").trim();

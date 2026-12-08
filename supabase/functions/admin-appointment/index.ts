@@ -48,10 +48,17 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    return json({ error: "Invalid JSON" }, 400);
+    console.warn("[admin-appointment] rejected request", { reason: "invalid_json" });
+    return json({ error: "Invalid JSON", code: "INVALID_JSON" }, 400);
   }
   if (!body.request_id || !UUID.test(body.request_id)) {
-    return json({ error: "A valid request_id is required" }, 400);
+    console.warn("[admin-appointment] rejected request", {
+      reason: "invalid_request_id",
+      action: body.action ?? null,
+      requestIdPresent: typeof body.request_id === "string",
+      requestIdLength: typeof body.request_id === "string" ? body.request_id.length : null,
+    });
+    return json({ error: "A valid request_id is required", code: "INVALID_REQUEST_ID" }, 400);
   }
 
   if (body.action === "invite") {
@@ -171,14 +178,16 @@ Deno.serve(async (req) => {
   if (body.action === "accept") {
     const { data: request, error: requestError } = await admin
       .from("admin_appointment_requests")
-      .select("id,seat_id,nominee_email,invited_user_id,status,reviewed_by,reviewed_at")
+      .select("id,seat_id,nominee_email,nominee_user_id,invited_user_id,status,reviewed_by,reviewed_at")
       .eq("id", body.request_id)
       .maybeSingle();
 
     if (requestError || !request) return json({ error: "Appointment not found" }, 404);
     if (
-      !["invited", "accepted"].includes(request.status) ||
-      request.invited_user_id !== user.id ||
+      !["approved", "invited", "accepted"].includes(request.status) ||
+      request.nominee_user_id !== user.id ||
+      (request.invited_user_id && request.invited_user_id !== user.id) ||
+      !user.email_confirmed_at ||
       (user.email ?? "").toLowerCase() !== request.nominee_email.toLowerCase()
     ) {
       return json({ error: "Invitation does not belong to this account" }, 403);
@@ -221,12 +230,16 @@ Deno.serve(async (req) => {
 
     if (seatUpdateError) return json({ error: "Membership active; administrator seat reconciliation required" }, 500);
 
-    if (request.status === "invited") {
+    if (request.status !== "accepted") {
       const { error: requestUpdateError } = await admin
         .from("admin_appointment_requests")
-        .update({ status: "accepted", accepted_at: now })
+        .update({
+          status: "accepted",
+          invited_user_id: user.id,
+          accepted_at: now,
+        })
         .eq("id", request.id)
-        .eq("status", "invited");
+        .in("status", ["approved", "invited"]);
 
       if (requestUpdateError) {
         return json({ error: "Membership active; appointment status reconciliation required" }, 500);
@@ -236,5 +249,9 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: "active", org_id: seat.org_id, admin_role: seat.admin_role });
   }
 
-  return json({ error: "action must be invite or accept" }, 400);
+  console.warn("[admin-appointment] rejected request", {
+    reason: "unsupported_action",
+    action: body.action ?? null,
+  });
+  return json({ error: "action must be invite or accept", code: "UNSUPPORTED_ACTION" }, 400);
 });

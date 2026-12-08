@@ -38,7 +38,7 @@ Do not silently change approved product naming, organizational authority, transi
 
 | ID | Decision | Approved rule |
 |---|---|---|
-| DEC-017 | Bible and lesson-study experience | Keep the KJV Bible and lesson-study guide PDFs as repository source assets and provide navigable in-app reading experiences. Bible reading uses the standard 66-book canon and supports book/chapter/verse navigation and scripture search. Lesson content must be organized into ordered weeks, days and topics. A National Admin uploads and prepares a guide; at least two distinct Union Admin users from two different Unions must approve it before publication is enabled. |
+| DEC-017 | Bible and lesson-study experience | Keep the KJV Bible and lesson-study guide PDFs as repository source assets and provide navigable in-app reading experiences. Bible reading uses the standard 66-book canon and supports book/chapter/verse navigation and scripture search. Lesson content must be organized into ordered weeks, days and topics. A National Admin uploads and prepares a guide; at least two distinct Union Admin users from two different Unions must approve additional guide publications. All published literature must be accessible from the public, logged-out resources library. |
 
 The lesson approval implementation must enforce publisher and approver identity, count, Union scope and publication state server-side/database-side, not only in the user interface. A National Admin is not a Union approver.
 
@@ -59,3 +59,18 @@ These decisions clarify the previously recorded product direction; they do not a
 | DEC-021 | Staged Auth email delivery | Use Supabase's built-in SMTP during development. The owner intends to configure a custom SMTP provider (for example, Resend or another approved service) when preparing for public launch or after Church Leaders approve the launch. The built-in SMTP is restricted to pre-authorized Supabase organization team addresses; NAASCONNECT/ASF membership does not confer Supabase project-team access. Do not add members to the Supabase team merely to deliver Auth emails. Do not treat invitations to non-team member addresses as deliverable until custom SMTP is configured. |
 
 Supabase documents the built-in SMTP restrictions at [Auth custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Until custom SMTP is configured, keep non-team appointment requests pending at the approved/awaiting-invite stage rather than attempting to bypass email delivery.
+
+## Additional owner-approved product decisions — 2026-12-08
+
+| ID | Decision | Approved rule |
+|---|---|---|
+| DEC-022 | Member chat and media | Provide a nationwide community room and optional official National, Union, Zone and Institution rooms with real-time updates. Chat access requires a confirmed Supabase email, completed profile and active approved ASF/campus membership. Support private member-to-member conversations, blocking, message reporting and National-level moderation. Store shared media privately and limit images, video and voice recordings to 25 MB. |
+| DEC-023 | Member avatars | Allow account holders to upload a JPG, PNG or WebP profile avatar up to 5 MB. Continue using the existing public member identity projection; expose only the chosen avatar with the member's public identity. |
+| DEC-024 | Organization public profiles | National, Union, Zone and Institution administrators may edit the public description, logo, cover and contact links only for organizations they actively administer. Publishing is explicit; profile text and media are exposed publicly only while the profile is published and the organization is active. Official name, hierarchy, jurisdiction, verification and status remain controlled by the authoritative organization records. |
+| DEC-025 | In-app administrator appointment acceptance | After the designated authority approves an existing-member nomination, notify the nominee in their NAASCONNECT inbox with a link to review and accept the appointment while signed in to their confirmed account. An optional email sign-in link may supplement the in-app notice, but email is not required for acceptance. Administrator access remains inactive until the nominee explicitly accepts and the database activates the approved role. |
+
+DEC-025 changes only how an already-approved appointment reaches and is accepted by the nominee. The nomination eligibility, approval hierarchy and scope restrictions in DEC-018/DEC-019 remain unchanged.
+
+| DEC-026 | Public availability of confirmed literature | The owner confirms distribution rights for the supplied Bible and study-guide literature and future literature selected for NAASCONNECT. Publish these works in public, logged-out reading routes with source attribution; do not make access dependent on an account. The existing guide preparation/approval process for additional publications in DEC-017 remains in force. |
+| DEC-027 | Global interface typography | Apply the owner's Inter font stacks and supplied body, heading, button and code typography across public, member and administrative interfaces. No interface may retain a separate font family. |
+| DEC-028 | Administrator appointment welcome notice | After the database records a nominee's acceptance and activates the assigned administrator membership, send a deduplicated in-app welcome notification linking to the Admin Dashboard and summarizing navigation, scope boundaries and the separate Member workspace. Never send an active-access welcome based only on a client success message. |

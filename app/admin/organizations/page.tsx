@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { OrganizationPublicProfileForm } from "./public-profile-form";
+import { createOrganizationChatRoom } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -72,7 +74,7 @@ function descendants(rows: OrgUnit[], roots: string[]) {
 export default async function OrganizationManagement({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string; org?: string }>;
+  searchParams: Promise<{ scope?: string; org?: string; profile?: string; chat?: string }>;
 }) {
   const params = await searchParams;
   const requestedScope = typeof params.scope === "string" ? params.scope : "";
@@ -101,7 +103,7 @@ export default async function OrganizationManagement({
 
   if (assignmentError || authorized.length === 0) redirect("/app?access=restricted");
 
-  const [orgResult, seatResult, applicationResult] = await Promise.all([
+  const [orgResult, seatResult, applicationResult, publicProfileResult, roomResult] = await Promise.all([
     supabase.from("org_units")
       .select("id,parent_id,org_type,name,slug,status,state_name,conference_name,institution_name,updated_at")
       .order("org_type")
@@ -113,11 +115,28 @@ export default async function OrganizationManagement({
       .select("id,parent_org_id,requested_org_type,organization_name,state_name,institution_name,status,created_at,reviewer_notes")
       .order("created_at", { ascending: false })
       .limit(100),
+    supabase.from("organization_public_profiles")
+      .select("org_id,slug,organization_name,org_type,is_published,about,contact_email,website_url,whatsapp_url,logo_path,cover_path")
+      .in("org_id", authorized.map((item) => item.org_id)),
+    supabase.from("chat_rooms").select("id,org_id").not("org_id", "is", null),
   ]);
 
   const organizations = (orgResult.data ?? []) as OrgUnit[];
   const seats = (seatResult.data ?? []) as AdminSeat[];
   const applications = (applicationResult.data ?? []) as OrgApplication[];
+  const publicProfiles = publicProfileResult.data ?? [];
+  const profileMediaUrls = new Map<string, { logo: string | null; cover: string | null }>();
+  await Promise.all(publicProfiles.map(async (profile) => {
+    const [logo, cover] = await Promise.all([
+      profile.logo_path ? supabase.storage.from("organization-public-media").createSignedUrl(profile.logo_path, 15 * 60) : null,
+      profile.cover_path ? supabase.storage.from("organization-public-media").createSignedUrl(profile.cover_path, 15 * 60) : null,
+    ]);
+    profileMediaUrls.set(profile.org_id, {
+      logo: logo?.data?.signedUrl ?? null,
+      cover: cover?.data?.signedUrl ?? null,
+    });
+  }));
+  const organizationRooms = new Set((roomResult.data ?? []).map((room) => room.org_id).filter(Boolean));
   const visibleIds = descendants(organizations, authorized.map((item) => item.org_id));
   const visibleOrganizations = organizations.filter((item) => visibleIds.has(item.id));
   const visibleSeats = seats.filter((item) => visibleIds.has(item.org_id));
@@ -143,6 +162,7 @@ export default async function OrganizationManagement({
           <Link href={"/admin/organizations" + (requestedScope ? "?scope=" + requestedScope : "") + (requestedOrg ? (requestedScope ? "&" : "?") + "org=" + requestedOrg : "")}>Organizations</Link>
           <Link href={"/admin/onboarding" + (requestedScope ? "?scope=" + requestedScope : "")}>Administrator appointments</Link>{assignments.length>0&&<Link href="/admin/structure">National structure</Link>}
           <Link href={"/admin/leadership" + (requestedScope ? "?scope=" + requestedScope : "") + (requestedOrg ? (requestedScope ? "&" : "?") + "org=" + requestedOrg : "")}>Leadership & executives</Link>
+          {authorized.some((item) => item.role === "national_admin") && <Link href="/admin/moderation">Chat reports</Link>}
         </nav>
 
         <div className="admin-page-heading">
@@ -159,6 +179,16 @@ export default async function OrganizationManagement({
           <span>{authorized.map((item) => readable(item.role) + " · " + (organizationName(item) ?? "Assigned organization")).join(" | ")}</span>
           <small>Changing a URL or selecting another organization does not grant access. Your active database assignment remains authoritative.</small>
         </div>
+        {params.profile === "saved" && <p className="portal-inline-success" role="status">Public organization profile saved.</p>}
+        {params.profile && params.profile !== "saved" && <p className="portal-inline-alert" role="alert">
+          {params.profile === "media-invalid" ? "Use a JPG, PNG or WebP image up to 10 MB." :
+           params.profile === "media-upload-failed" ? "The image could not be uploaded. Your existing profile was not changed." :
+           params.profile === "unavailable" ? "The profile could not be loaded for your organization." :
+           params.profile === "invalid" ? "Check the contact email and public links." :
+           "The profile could not be saved. Check your authority and try again."}
+        </p>}
+        {params.chat === "created" && <p className="portal-inline-success" role="status">The optional organization chat room is ready.</p>}
+        {params.chat === "failed" && <p className="portal-inline-alert" role="alert">The organization room could not be created for this account.</p>}
 
         <div className="admin-metrics">
           <article><div className="metric-top"><span>Organizations in scope</span></div><strong>{visibleOrganizations.length}</strong><small>Visible through your assigned jurisdiction</small></article>
@@ -192,6 +222,29 @@ export default async function OrganizationManagement({
               })}
             </div>
           )}
+        </section>
+
+        <section className="portal-content-card">
+          <div className="portal-card-heading">
+            <span>PUBLIC ORGANIZATION ACCOUNT</span>
+            <h2>Set up your organization profile</h2>
+            <p>Update the public description and contact links for organizations you directly administer. Official names, jurisdiction, verification and status remain governed centrally.</p>
+          </div>
+          {publicProfileResult.error ? <p className="portal-inline-alert">Organization profiles could not be loaded.</p> :
+            publicProfiles.length === 0 ? <p className="portal-empty-inline">No public profiles are available for this assigned scope.</p> :
+            publicProfiles.map((profile) => {
+              const { logo: logoUrl, cover: coverUrl } = profileMediaUrls.get(profile.org_id) ?? { logo: null, cover: null };
+              return <div key={profile.org_id} className="portal-settings-grid">
+                <OrganizationPublicProfileForm profile={profile} logoUrl={logoUrl} coverUrl={coverUrl}/>
+                <div className="member-profile-form">
+                  <h3>Organization community room</h3>
+                  <p>This optional room is visible only to approved members assigned to this organization. It does not replace the nationwide community room.</p>
+                  {organizationRooms.has(profile.org_id)
+                    ? <Link href={"/app/chat?room=" + (roomResult.data?.find((room) => room.org_id === profile.org_id)?.id ?? "")}>Open organization room →</Link>
+                    : <form action={createOrganizationChatRoom}><input type="hidden" name="org_id" value={profile.org_id}/><button type="submit">Set up optional organization room</button></form>}
+                </div>
+              </div>;
+            })}
         </section>
 
         <section className="portal-content-card">

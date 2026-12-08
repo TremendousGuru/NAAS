@@ -36,7 +36,7 @@ export default async function PublicEventsPage(){
     return {...event,cover_url:data?.signedUrl??null};
   }));
   const featured=events[0]??null;
-  return <main className="min-h-screen bg-white text-slate-800">
+  return <main className="public-content-page min-h-screen bg-white text-slate-800">
     <PublicSiteHeader/>
     <section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
       <span className="text-[10px] font-extrabold tracking-[.2em] text-amber-700">NAASCONNECT · EVENTS</span>

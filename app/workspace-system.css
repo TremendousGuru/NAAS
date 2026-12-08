@@ -8,6 +8,9 @@
   --naas-muted: #68736d;
   --naas-border: #e3e9e5;
   --naas-surface: #fff;
+  --naas-primary: var(--naas-forest);
+  --naas-primary-hover: var(--naas-forest-deep);
+  --naas-accent: var(--naas-gold);
   --naas-radius: 1rem;
   --naas-shadow: 0 0.25rem 1rem rgb(21 56 39 / 5%);
   --naas-sidebar-width: 16rem;
@@ -19,12 +22,39 @@ button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 :where(a,button,input,select,textarea):focus-visible { outline: 3px solid rgb(196 164 73 / 65%); outline-offset: 2px; }
 
+body {
+  background:
+    radial-gradient(ellipse at 92% 0%, rgb(196 164 73 / 6%), transparent 34rem),
+    var(--naas-canvas);
+}
+
+a, button, input, select, textarea {
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+input, select, textarea {
+  max-width: 100%;
+  border-radius: .75rem;
+}
+
+button:not([aria-label]), input[type="submit"] {
+  border-radius: .75rem;
+}
+
+img, video, iframe {
+  max-width: 100%;
+}
+
+p, li, label, small, button, a, input, select, textarea {
+  overflow-wrap: anywhere;
+}
+
 /* Shared member workspace */
 .portal-app-frame {
   display: flex;
   min-height: 100vh;
   width: 100%;
-  background: var(--naas-canvas);
+  background: transparent;
   color: var(--naas-ink);
 }
 .naas-member-sidebar {
@@ -39,7 +69,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   overflow-y: auto;
   padding: 1.5rem 1rem 1rem;
   border-right: 1px solid var(--naas-border);
-  background: var(--naas-surface);
+  background: rgb(255 255 255 / 94%);
+  box-shadow: .75rem 0 2rem rgb(21 56 39 / 3%);
 }
 .naas-member-brand { display: block; padding: .25rem .5rem 1.5rem; border-bottom: 1px solid #edf0ed; }
 .naas-member-brand img { display: block; width: min(100%, 10.25rem); height: auto; }
@@ -61,7 +92,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .portal-main-topbar {
   display: flex; min-height: 4.25rem; align-items: center; justify-content: space-between;
   gap: 1rem; padding-inline: clamp(1rem, 2.8vw, 2.25rem);
-  border-bottom: 1px solid var(--naas-border); background: #fff;
+  border-bottom: 1px solid rgb(227 233 229 / 80%); background: rgb(255 255 255 / 88%);
+  backdrop-filter: blur(18px);
   color: #6b756f; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
 }
 .portal-main-topbar i { padding-inline: .45rem; color: var(--naas-gold); font-style: normal; }
@@ -70,7 +102,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .portal-content-card, .portal-welcome, .portal-inline-alert, .portal-inline-success {
   border-radius: var(--naas-radius);
 }
-.portal-content-card { border-color: var(--naas-border); box-shadow: var(--naas-shadow); }
+.portal-content-card {
+  border: 1px solid rgb(227 233 229 / 88%);
+  box-shadow: 0 1rem 2.5rem rgb(21 56 39 / 5%), 0 .15rem .5rem rgb(21 56 39 / 3%);
+  background: rgb(255 255 255 / 96%);
+}
 .naas-member-mobile-header { display: none; }
 .naas-member-bottom-nav { display: none; }
 .naas-mobile-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: end; justify-content: center; padding: 1rem; background: rgb(12 24 17 / 45%); }
@@ -258,4 +294,814 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .naas-admin-shell .admin-route-main .directory-header,
   .naas-admin-shell .admin-route-main .admin-page-heading { margin-bottom: 1rem; }
   .naas-admin-shell .admin-route-main .admin-table-wrap { margin-inline: -.25rem; }
+}
+
+:root {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+body {
+  font-family: var(--font-sans);
+  font-weight: 450;
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+:root h1, .heading-2xl {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: 30px;
+  line-height: 32px;
+  letter-spacing: -.02em;
+}
+:root h2, .heading-xl {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: 24px;
+  line-height: 28px;
+  letter-spacing: -.02em;
+}
+:root h3, .heading-lg {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: -.01em;
+}
+:root button, .label-medium { font-weight: 550; }
+code, pre {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+:where(.portal-dashboard, .admin-leadership-main, .admin-redesign-main, .directory-shell) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(.portal-dashboard, .admin-leadership-main, .admin-redesign-main, .directory-shell) p,
+:where(.portal-dashboard, .admin-leadership-main, .admin-redesign-main, .directory-shell) small,
+:where(.portal-dashboard, .admin-leadership-main, .admin-redesign-main, .directory-shell) label {
+  line-height: 1.45;
+}
+.public-resources { min-height: 100vh; background: #f5f7f6; color: #1b2420; }
+.public-resources-main { width: min(100% - 2rem, 76rem); margin-inline: auto; padding: clamp(1.25rem, 4vw, 3rem) 0 4rem; }
+.public-resource-back { display: inline-block; margin-bottom: 1.25rem; color: var(--naas-forest); font-weight: 600; text-decoration: none; }
+.public-resources-heading { max-width: 54rem; margin: 1.5rem auto 2rem; }
+.public-resources-heading > span, .public-resource-grid article > span, .kjv-chapter-heading > div > span { color: #8a7440; font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
+.public-resources-heading h1 { margin: .55rem 0 .75rem; }
+.public-resources-heading p, .public-resource-grid p, .study-guide-notice p { color: #68736d; line-height: 1.6; }
+.public-resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.public-resource-grid article, .study-guide-notice, .kjv-reader { min-width: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--naas-border); border-radius: 1rem; background: #fff; box-shadow: var(--naas-shadow); }
+.public-resource-grid h2, .study-guide-notice h2 { margin: .55rem 0; }
+.public-resource-grid a, .study-guide-notice a { color: var(--naas-forest); font-weight: 600; text-decoration: none; }
+.public-resource-grid a:hover, .study-guide-notice a:hover, .public-resource-back:hover { text-decoration: underline; }
+.study-guide-notice { max-width: 54rem; margin: 0 auto; }
+.kjv-reader { max-width: 64rem; margin: auto; }
+.kjv-reader-controls { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(7rem, .5fr) minmax(16rem, 2fr); gap: .85rem; align-items: end; padding-bottom: 1.2rem; border-bottom: 1px solid var(--naas-border); }
+.kjv-reader-controls label, .kjv-search { display: grid; min-width: 0; gap: .35rem; color: #536159; font-weight: 550; }
+.kjv-reader-controls select, .kjv-search input { width: 100%; min-width: 0; min-height: 2.8rem; padding: .6rem .7rem; border: 1px solid #d6dfd9; border-radius: .65rem; background: #fff; color: var(--naas-ink); }
+.kjv-search > div { display: flex; min-width: 0; gap: .45rem; }
+.kjv-search button, .kjv-chapter-heading nav button { min-height: 2.8rem; padding: .55rem .85rem; border: 0; border-radius: .65rem; background: var(--naas-forest); color: #fff; font-weight: 550; }
+.kjv-search button:disabled, .kjv-chapter-heading nav button:disabled { opacity: .5; cursor: not-allowed; }
+.kjv-chapter-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.5rem 0 .85rem; }
+.kjv-chapter-heading h2 { margin: .25rem 0; }
+.kjv-chapter-heading nav { display: flex; gap: .5rem; }
+.kjv-verses { max-width: 48rem; margin-inline: auto; }
+.kjv-verses p { margin: 0; padding: .5rem 0; line-height: 1.8; }
+.kjv-verses sup { display: inline-block; min-width: 1.5rem; padding-right: .25rem; color: #8a7440; font-size: .75rem; font-weight: 650; vertical-align: baseline; }
+.kjv-search-results { display: grid; gap: .45rem; padding: 1rem 0; border-bottom: 1px solid var(--naas-border); }
+.kjv-search-results .portal-card-heading { margin-bottom: .35rem; }
+.kjv-search-results > button { display: grid; gap: .25rem; padding: .7rem; border: 1px solid #e8eee9; border-radius: .65rem; background: #fbfcfb; color: var(--naas-ink); text-align: left; }
+.kjv-search-results > button b { color: var(--naas-forest); }
+.kjv-search-results > button span { line-height: 1.5; }
+.kjv-attribution { margin: 1rem 0 0; color: #748078; font-size: .78rem; }
+@media (max-width: 46rem) {
+  .public-resource-grid { grid-template-columns: 1fr; }
+  .kjv-reader-controls { grid-template-columns: 1fr 1fr; }
+  .kjv-search { grid-column: 1 / -1; }
+  .kjv-chapter-heading { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 25rem) {
+  .kjv-reader-controls { grid-template-columns: 1fr; }
+  .kjv-search { grid-column: auto; }
+  .kjv-search > div { flex-direction: column; }
+}
+
+/* Shared visual polish for public, member, and administrator routes. */
+:where(.portals-page, .public-resources, .portal-app-frame, .naas-admin-shell) {
+  color: #17251e;
+  text-wrap: pretty;
+}
+
+.portals-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 86% 8%, rgb(196 164 73 / 13%), transparent 32rem),
+    radial-gradient(ellipse at 4% 70%, rgb(26 67 49 / 8%), transparent 30rem),
+    #f5f7f5;
+}
+
+.portals-page > header {
+  position: relative;
+  z-index: 1;
+  border-bottom: 1px solid rgb(227 233 229 / 75%);
+}
+
+.portals-page > header a:last-child,
+.portals-page > footer {
+  line-height: 1.5;
+}
+
+.portals-heading {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(2.5rem, 8vh, 5.5rem);
+}
+
+.portals-heading h1 {
+  max-width: 17ch;
+  color: #183728;
+  text-wrap: balance;
+}
+
+.portals-heading p {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+.portals-grid {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 45rem;
+  gap: 1rem;
+}
+
+.portals-grid article {
+  gap: .35rem;
+  min-height: 0;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid rgb(222 230 224 / 90%);
+  border-radius: 1.35rem;
+  box-shadow: 0 1.5rem 4rem rgb(20 49 34 / 9%), 0 .2rem .7rem rgb(20 49 34 / 4%);
+}
+
+.portals-grid h2 {
+  color: #173a28;
+  overflow-wrap: anywhere;
+}
+
+.portals-grid article > p:not(.portal-inline-alert) {
+  color: #536359;
+}
+
+.portals-grid article > small {
+  margin: .35rem 0 1rem;
+  color: #68766d;
+}
+
+.portals-grid article form button {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .8rem 1.15rem;
+  border: 0;
+  border-radius: .85rem;
+  background: linear-gradient(135deg, #1a5138, #276b4a);
+  box-shadow: 0 .55rem 1.25rem rgb(26 81 56 / 18%);
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.portals-grid article form button:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #17462f, #205d3f);
+  box-shadow: 0 .75rem 1.5rem rgb(26 81 56 / 24%);
+}
+
+.portal-content-card,
+.directory-card,
+.admin-panel,
+.public-resource-grid article,
+.study-guide-notice,
+.kjv-reader {
+  border-radius: 1.25rem;
+  box-shadow: 0 1rem 2.5rem rgb(21 56 39 / 5%), 0 .15rem .5rem rgb(21 56 39 / 3%);
+}
+
+.portal-content-card,
+.directory-card,
+.admin-panel {
+  border-color: rgb(227 233 229 / 90%);
+}
+
+.directory-card h3,
+.portal-page-head h1,
+.portal-welcome h1 {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.directory-card p,
+.portal-page-head p,
+.portal-welcome p,
+.public-resources-heading p,
+.public-resource-grid p,
+.study-guide-notice p {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+.public-resources,
+.public-resource-grid article,
+.study-guide-notice,
+.kjv-reader {
+  background-color: #f5f7f5;
+}
+
+.public-resource-grid article,
+.study-guide-notice,
+.kjv-reader {
+  background-color: #fff;
+}
+
+.public-resource-grid article:hover {
+  transform: translateY(-3px);
+  border-color: rgb(26 67 49 / 24%);
+  box-shadow: 0 1.4rem 3rem rgb(21 56 39 / 10%);
+}
+
+.public-resource-grid a,
+.study-guide-notice a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.75rem;
+}
+
+@media (max-width: 42rem) {
+  .portals-page {
+    padding-inline: 1rem;
+  }
+
+  .portals-page > header {
+    min-height: 4.25rem;
+    height: auto;
+    gap: .75rem;
+  }
+
+  .portals-heading {
+    margin-top: 2.5rem;
+  }
+
+  .portals-grid article {
+    border-radius: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.public-site-header {
+  border-color: var(--naas-border);
+}
+
+.public-site-nav-link,
+.public-site-sign-in {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--naas-ink);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color .18s ease;
+}
+
+.public-site-nav-link:hover,
+.public-site-sign-in:hover {
+  color: var(--naas-primary);
+}
+
+.public-site-nav-link[aria-current="page"] {
+  color: var(--naas-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--naas-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+
+.public-site-join,
+.public-site-mobile-join {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: .75rem;
+  background: var(--naas-primary);
+  padding: .65rem 1rem;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.public-site-join:hover,
+.public-site-mobile-join:hover {
+  background: var(--naas-primary-hover);
+}
+
+.public-site-menu-toggle {
+  border-color: var(--naas-border);
+  color: var(--naas-ink);
+}
+
+.public-site-mobile-panel {
+  border-color: var(--naas-border);
+}
+
+.public-site-mobile-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: .65rem;
+  padding: .6rem .75rem;
+  color: var(--naas-ink);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.public-site-mobile-link:hover,
+.public-site-mobile-link[aria-current="page"] {
+  background: var(--naas-canvas);
+  color: var(--naas-primary);
+}
+
+.public-site-mobile-actions {
+  border-color: var(--naas-border);
+}
+
+.public-site-mobile-sign-in {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--naas-border);
+  border-radius: .75rem;
+  color: var(--naas-ink);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.portals-page {
+  background: var(--naas-canvas);
+  color: var(--naas-ink);
+}
+
+.portals-page > header a:last-child {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--naas-primary);
+  font-size: 14px;
+}
+
+.portals-heading h1 {
+  color: var(--naas-forest-deep);
+}
+
+.portals-heading p {
+  color: var(--naas-muted);
+}
+
+.portals-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 70rem;
+  gap: 1rem;
+}
+
+.portals-grid article {
+  border-color: var(--naas-border);
+  background: var(--naas-surface);
+  box-shadow: var(--naas-shadow);
+}
+
+.portals-grid h2 {
+  color: var(--naas-forest-deep);
+}
+
+.portals-grid article > p:not(.portal-inline-alert) {
+  color: #536359;
+}
+
+.portals-grid article > small {
+  color: var(--naas-muted);
+}
+
+.portal-number {
+  font-size: 12px;
+}
+
+.portals-grid article > a {
+  min-height: 44px;
+  align-items: center;
+  padding-top: .5rem;
+  color: var(--portal-accent, var(--naas-primary));
+  font-size: 14px;
+}
+
+.portals-page > footer {
+  color: var(--naas-muted);
+  font-size: 14px;
+}
+
+.auth-shell {
+  --portal-accent: var(--naas-primary);
+  --portal-accent-dark: var(--naas-primary-hover);
+  --portal-tint: #eaf1ec;
+}
+
+.auth-brand-panel {
+  background: linear-gradient(145deg, #102f22 0%, var(--naas-forest) 60%, #276346 100%);
+}
+
+.auth-brand-panel::after {
+  right: 0;
+  bottom: 0;
+  width: min(520px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.auth-portal-member {
+  --portal-accent: var(--naas-primary);
+  --portal-accent-dark: var(--naas-primary-hover);
+  --portal-tint: #eaf1ec;
+}
+
+.auth-portal-member .auth-brand-panel {
+  background: linear-gradient(145deg, #102f22 0%, var(--naas-forest) 60%, #276346 100%);
+}
+
+.auth-back,
+.auth-inline a,
+.auth-switch,
+.auth-admin-invite-note,
+.auth-security {
+  color: var(--naas-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.auth-back,
+.auth-inline a,
+.auth-switch > a,
+.auth-admin-invite-note a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.auth-back,
+.auth-admin-invite-note a,
+.auth-inline a,
+.auth-switch a {
+  color: var(--portal-accent-dark, var(--naas-primary));
+}
+
+.auth-security {
+  max-width: 42rem;
+  color: #536359;
+  line-height: 1.5;
+}
+
+.auth-alert {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.auth-resend-form button {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.auth-brand-copy > span,
+.auth-form-heading > span,
+.auth-brand-footer,
+.auth-portal-badge {
+  font-size: 12px;
+}
+
+.auth-brand-panel,
+.auth-form-panel {
+  min-width: 0;
+}
+
+.public-resources {
+  background: var(--naas-canvas);
+  color: var(--naas-ink);
+}
+
+.public-resources-heading > span,
+.public-resource-grid article > span {
+  color: #806b37;
+}
+
+.public-site .public-hero h1 {
+  color: var(--naas-forest-deep);
+}
+
+.public-site .public-hero h1 em,
+.public-site .public-stats b,
+.public-site .public-feature-grid h3,
+.public-site .public-portal-grid b,
+.public-site .public-events-empty b {
+  color: var(--naas-forest);
+}
+
+.public-site .public-primary {
+  min-height: 44px;
+  background: var(--naas-primary);
+  box-shadow: 0 .5rem 1.15rem rgb(26 67 49 / 16%);
+  color: #fff;
+  font-size: 14px;
+}
+
+.public-site .public-primary:hover {
+  background: var(--naas-primary-hover);
+}
+
+.public-site .public-secondary {
+  min-height: 44px;
+  border-color: var(--naas-border);
+  color: var(--naas-primary);
+  font-size: 14px;
+}
+
+.public-site .public-art-card {
+  background: linear-gradient(145deg, #123827, #1a5138 62%, #276b4a);
+}
+
+.public-site .public-art-orbit {
+  border-color: rgb(26 67 49 / 12%);
+}
+
+.public-site .public-portal-section {
+  background: var(--naas-canvas);
+}
+
+.public-site .public-portal-grid a {
+  border-color: var(--naas-border);
+}
+
+.public-site .public-portal-grid a:hover {
+  border-color: rgb(26 67 49 / 28%);
+}
+
+.public-site .public-portal-grid span,
+.public-site .public-feature-grid p,
+.public-site .public-portal-grid span {
+  color: var(--naas-muted);
+}
+
+.public-site .public-events-empty {
+  border-color: var(--naas-border);
+  background: #fff;
+}
+
+.public-site .public-join {
+  background: #eaf1ec;
+}
+
+.public-content-page .text-amber-700 {
+  color: #806b37;
+}
+
+.public-content-page a.bg-blue-900,
+.public-content-page a.bg-slate-900 {
+  min-height: 44px;
+  align-items: center;
+  background: var(--naas-primary);
+  color: #fff;
+}
+
+.public-content-page a.bg-blue-900:hover,
+.public-content-page a.bg-slate-900:hover {
+  background: var(--naas-primary-hover);
+}
+
+.public-content-page a.text-blue-800 {
+  min-height: 44px;
+  align-items: center;
+  color: var(--naas-primary);
+}
+
+.public-content-page .bg-slate-50 {
+  background-color: var(--naas-canvas);
+}
+
+.public-organizations,
+.public-organization-profile {
+  background: var(--naas-canvas);
+  color: var(--naas-ink);
+}
+
+.public-organizations a,
+.public-organization-profile a {
+  color: var(--naas-primary);
+}
+
+.public-organizations > header nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.public-organizations-heading > span {
+  color: #806b37;
+}
+
+.public-organization-grid article:not([style]) {
+  border-color: var(--naas-border);
+  background-color: var(--naas-surface);
+  box-shadow: var(--naas-shadow);
+}
+
+.portal-card-member {
+  --portal-accent: var(--naas-primary);
+  --portal-tint: #eaf1ec;
+}
+
+@media (max-width: 600px) {
+  .public-organizations > header {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .public-organizations > header nav {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .portals-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-switch {
+    font-size: 14px;
+  }
+}
+
+/* Keep administrator copy readable and prevent long labels from collapsing layouts. */
+.naas-admin-shell {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.naas-admin-shell :where(
+  p,
+  li,
+  label,
+  button,
+  input,
+  select,
+  textarea,
+  .member-empty,
+  .admin-boundary-note,
+  .portal-inline-alert,
+  .portal-inline-success,
+  .portal-empty-inline
+) {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere;
+}
+
+.naas-admin-shell :where(a, .naas-admin-context b, .naas-admin-sidebar nav a span) {
+  overflow-wrap: anywhere;
+}
+
+.naas-admin-shell :where(small, time, .admin-count, .admin-readonly, .admin-scope-chip, .status-tag) {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  overflow-wrap: anywhere;
+}
+
+.naas-admin-shell :where(.admin-page-heading > div, .portal-card-heading, .admin-panel-head > div, .admin-executive-list article > div) {
+  min-width: 0;
+}
+
+.naas-admin-shell .section-kicker,
+.naas-admin-shell .naas-admin-context > span,
+.naas-admin-shell .naas-admin-nav-label,
+.naas-admin-shell .metric-top {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+.naas-admin-shell .naas-admin-sidebar nav a,
+.naas-admin-shell .naas-admin-member-link,
+.naas-admin-shell .naas-admin-signout button,
+.naas-admin-shell .naas-admin-more-sheet > a,
+.naas-admin-shell .naas-admin-more-sheet form button {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.naas-admin-shell .naas-admin-sidebar nav a span,
+.naas-admin-shell .naas-admin-more-sheet > a span {
+  min-width: 0;
+}
+
+.naas-admin-shell .naas-admin-bottom-nav a,
+.naas-admin-shell .naas-admin-bottom-nav button {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.naas-admin-shell .admin-page-heading {
+  align-items: flex-start;
+}
+
+.naas-admin-shell .admin-scope-chip,
+.naas-admin-shell .admin-count,
+.naas-admin-shell .admin-readonly,
+.naas-admin-shell .status-tag {
+  white-space: normal;
+}
+
+.naas-admin-shell .admin-table th {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  white-space: normal;
+}
+
+.naas-admin-shell .admin-table td {
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.naas-admin-shell .admin-table td b {
+  font-size: 14px !important;
+}
+
+.naas-admin-shell .admin-table td small {
+  font-size: 12px !important;
+}
+
+.naas-admin-shell .admin-review-actions button,
+.naas-admin-shell .admin-executive-form > button,
+.naas-admin-shell .admin-nomination-form > button,
+.naas-admin-shell .admin-term-form > button {
+  min-height: 44px;
+  padding: .65rem .85rem;
+}
+
+.naas-admin-shell .admin-executive-list > article {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.naas-admin-shell .admin-executive-list > article > div {
+  flex: 1 1 16rem;
+}
+
+.naas-admin-shell .admin-executive-list > article > .status-tag {
+  max-width: 100%;
+}
+
+@media (max-width: 48rem) {
+  .naas-admin-shell .naas-admin-mobile-header small {
+    font-size: 10px !important;
+  }
+
+  .naas-admin-shell .naas-admin-bottom-nav a,
+  .naas-admin-shell .naas-admin-bottom-nav button {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .naas-admin-shell .admin-redesign .admin-portal-switcher a {
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: normal;
+  }
 }

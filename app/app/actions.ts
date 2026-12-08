@@ -54,13 +54,39 @@ export async function updateMemberProfile(formData: FormData) {
   const stateOfOrigin = String(formData.get("state_of_origin") ?? "").trim();
   const residentialState = String(formData.get("residential_state") ?? "").trim();
   const preferredRegionState = String(formData.get("preferred_region_state") ?? "").trim();
-  if (displayName.length < 2 || !["student","non_student"].includes(category)) redirect("/app/settings?profile=invalid");
+  const requestedAvatarPath = String(formData.get("avatar_path") ?? "").trim();
 
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
 
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const avatarPath = requestedAvatarPath || null;
+  if (avatarPath && !new RegExp(`^${user.id}/[0-9a-f-]{36}\\.(jpg|png|webp)$`, "i").test(avatarPath)) {
+    redirect("/app/settings?profile=avatar-invalid");
+  }
+  const failProfile = async (result: string): Promise<never> => {
+    if (avatarPath) await supabase.storage.from("profile-avatars").remove([avatarPath]);
+    redirect("/app/settings?profile=" + result);
+  };
+  if (displayName.length < 2 || !["student","non_student"].includes(category)) {
+    return failProfile("invalid");
+  }
+  const avatarUrl = avatarPath
+    ? supabase.storage.from("profile-avatars").getPublicUrl(avatarPath).data.publicUrl
+    : null;
+  let oldAvatarPath: string | null = null;
+  if (avatarPath) {
+    const { data: currentProfile } = await supabase.from("profiles").select("avatar_url").eq("id", user.id).maybeSingle();
+    if (currentProfile?.avatar_url) {
+      const marker = "/storage/v1/object/public/profile-avatars/";
+      const markerIndex = currentProfile.avatar_url.indexOf(marker);
+      if (markerIndex >= 0) {
+        const path = decodeURIComponent(currentProfile.avatar_url.slice(markerIndex + marker.length));
+        if (path.startsWith(`${user.id}/`)) oldAvatarPath = path;
+      }
+    }
+  }
   if (category === "student" && institutionIdInput === "not_listed") {
     const institutionName = String(formData.get("institution_name") ?? "").trim().slice(0, 240);
     const institutionState = String(formData.get("institution_state") ?? "").trim();
@@ -69,7 +95,7 @@ export async function updateMemberProfile(formData: FormData) {
     const institutionCity = String(formData.get("institution_city") ?? "").trim().slice(0, 120);
     const reason = String(formData.get("institution_request_reason") ?? "").trim().slice(0, 1000);
     if (institutionName.length < 2 || !NIGERIAN_STATES.has(institutionState) || !institutionCategory || !institutionOwnership) {
-      redirect("/app/settings?profile=institution-request-invalid");
+      return failProfile("institution-request-invalid");
     }
     const { error: profileError } = await supabase.from("profiles").upsert({
       id: user.id,
@@ -83,8 +109,12 @@ export async function updateMemberProfile(formData: FormData) {
       state_of_origin: stateOfOrigin || null,
       residential_state: null,
       preferred_region_state: null,
+      ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
     }, { onConflict: "id" });
-    if (profileError) redirect("/app/settings?profile=not-saved");
+    if (profileError) {
+      return failProfile("not-saved");
+    }
+    if (oldAvatarPath) await supabase.storage.from("profile-avatars").remove([oldAvatarPath]);
     const { error: requestError } = await supabase.rpc("submit_member_institution_request", {
       p_official_name: institutionName,
       p_institution_category: institutionCategory,
@@ -101,25 +131,25 @@ export async function updateMemberProfile(formData: FormData) {
   }
 
   if (category === "student") {
-    if (!uuid.test(institutionIdInput)) redirect("/app/settings?profile=institution-required");
+    if (!uuid.test(institutionIdInput)) return failProfile("institution-required");
     const { data: institution, error: institutionError } = await supabase
       .from("tertiary_institutions")
       .select("id,official_name,state_name,zone_org_id,union_org_id")
       .eq("id", institutionIdInput)
       .eq("verification_status", "approved")
       .maybeSingle();
-    if (institutionError || !institution) redirect("/app/settings?profile=institution-unavailable");
+    if (institutionError || !institution) return failProfile("institution-unavailable");
     const { data: coverage, error: coverageError } = await supabase
       .from("org_state_coverage")
       .select("zone_org_id,union_org_id")
       .eq("state_name", institution.state_name)
       .maybeSingle();
     if (coverageError || !coverage || coverage.zone_org_id !== institution.zone_org_id || coverage.union_org_id !== institution.union_org_id) {
-      redirect("/app/settings?profile=regional-mapping-review");
+      return failProfile("regional-mapping-review");
     }
   } else {
     if (!NIGERIAN_STATES.has(residentialState) || !NIGERIAN_STATES.has(preferredRegionState)) {
-      redirect("/app/settings?profile=region-required");
+      return failProfile("region-required");
     }
     const { data: coverage, error: coverageError } = await supabase
       .from("org_state_coverage")
@@ -127,7 +157,7 @@ export async function updateMemberProfile(formData: FormData) {
       .eq("state_name", preferredRegionState)
       .maybeSingle();
     if (coverageError || !coverage?.zone_org_id || !coverage?.union_org_id) {
-      redirect("/app/settings?profile=regional-mapping-review");
+      return failProfile("regional-mapping-review");
     }
   }
 
@@ -143,11 +173,14 @@ export async function updateMemberProfile(formData: FormData) {
     state_of_origin: stateOfOrigin || null,
     residential_state: category === "non_student" ? residentialState : null,
     preferred_region_state: category === "non_student" ? preferredRegionState : null,
+    ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
   }, { onConflict: "id" });
   if (error) {
+    if (avatarPath) await supabase.storage.from("profile-avatars").remove([avatarPath]);
     if (/column .* does not exist|schema cache/i.test(error.message)) redirect("/app/settings?profile=backend-not-ready");
     redirect("/app/settings?profile=not-saved");
   }
+  if (oldAvatarPath) await supabase.storage.from("profile-avatars").remove([oldAvatarPath]);
   revalidatePath("/app");
   revalidatePath("/app/settings");
   redirect("/app/settings?profile=saved");
