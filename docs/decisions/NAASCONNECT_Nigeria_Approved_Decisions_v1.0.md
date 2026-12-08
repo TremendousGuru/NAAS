@@ -51,3 +51,11 @@ The lesson approval implementation must enforce publisher and approver identity,
 | DEC-020 | National-level oversight | National has no parent organization in the current hierarchy. National EXCO appointments and future National leadership transitions are deferred until the authorized National oversight body and process are formally established. No National Admin may self-approve or bypass this boundary. This does not undo the already provisioned initial National Admin account. |
 
 These decisions clarify the previously recorded product direction; they do not authorize a live database write or change migration history. Preserve the existing one-person/one-account model, member access for people who also hold administrator roles, and the requirement that administrative authority is separate from ordinary ASF membership.
+
+## Additional owner-approved product decision — 2026-12-08
+
+| ID | Decision | Approved rule |
+|---|---|---|
+| DEC-021 | Staged Auth email delivery | Use Supabase's built-in SMTP during development. The owner intends to configure a custom SMTP provider (for example, Resend or another approved service) when preparing for public launch or after Church Leaders approve the launch. The built-in SMTP is restricted to pre-authorized Supabase organization team addresses; NAASCONNECT/ASF membership does not confer Supabase project-team access. Do not add members to the Supabase team merely to deliver Auth emails. Do not treat invitations to non-team member addresses as deliverable until custom SMTP is configured. |
+
+Supabase documents the built-in SMTP restrictions at [Auth custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Until custom SMTP is configured, keep non-team appointment requests pending at the approved/awaiting-invite stage rather than attempting to bypass email delivery.
