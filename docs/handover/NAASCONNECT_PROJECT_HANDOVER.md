@@ -241,7 +241,7 @@ The approved model does **not** use shared/default passwords or manually created
 1. An authorized administrator opens the reserved seat in their jurisdiction.
 2. The candidate picker searches existing, eligible NAAS member profiles.
 3. The administrator selects the existing member account (immutable Auth user ID, not a free-text email/name).
-4. The server/database rechecks authority, seat status, verified email, completed profile and jurisdiction.
+4. The server/database rechecks authority, seat status, confirmed email, completed profile, active membership in an approved ASF/chapter campus, approved institution status and matching jurisdiction (DEC-018).
 5. A nomination request is created and the seat moves to pending approval.
 6. The designated higher authority reviews and approves/rejects according to the hierarchy.
 7. Only after approval should the system issue a secure invitation/activation flow to the existing member identity.
@@ -250,14 +250,17 @@ The approved model does **not** use shared/default passwords or manually created
 10. Every state change should be auditable.
 
 ### Approval chain
-- National authority approves Union appointments.
-- Union authority approves Zone appointments.
-- Zone authority approves Campus/institution appointments.
+- National Admin nominates Union Admin appointees.
+- Union Admin nominates Zone Admin appointees.
+- Zone Admin nominates Campus/institution (ASF/chapter) Admin appointees.
+- The designated authority in each approval scope reviews the request; secure invitation and acceptance are still required before activation.
+
+Each organization's authorized Admin/President may configure its EXCO and nominate eligible ASF members to positions. The immediate parent authority reviews EXCO appointments before activation: National reviews Union EXCO, Union reviews Zone EXCO, and Zone reviews Campus/ASF EXCO. National EXCO and future National leadership transitions are deferred until the authorized National oversight body is formally named; no National Admin may self-approve or bypass this boundary (DEC-019/020).
 
 Do not bypass the approval hierarchy. Do not create a seat ad hoc if the approved seat already exists. Do not activate a seat at nomination time. Do not email or store a shared password. Invite the existing member identity and let the person authenticate/set their own credentials.
 
 ### Current known operational limitation
-The database function defect was corrected on 30 November 2026. The previous UI error text (“The nomination could not be submitted. Confirm your authority and that the seat is still reserved”) was generic and obscured the real RPC failure. Confirm the current server action still logs useful protected diagnostics while showing safe user-facing errors. Test with an eligible member who has completed profile, verified email and correct jurisdiction. If the candidate list is empty, inspect classification and eligibility rather than relaxing security checks.
+The database function defect was corrected on 30 November 2026. The previous UI error text (“The nomination could not be submitted. Confirm your authority and that the seat is still reserved”) was generic and obscured the real RPC failure. The follow-up migration `20261208004723_admin_appointments_require_active_asf_membership.sql` is applied to the connected Supabase project. It enforces confirmed email, completed profile, active membership in an approved ASF/chapter campus and matching jurisdiction in both candidate lookup and nomination submission. The functions and authenticated execute grants were verified after application. If a candidate list is empty, inspect membership, classification and eligibility rather than relaxing security checks.
 
 ---
 
